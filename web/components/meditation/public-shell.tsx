@@ -17,6 +17,14 @@ export function PublicShell({ children, active = 'library', quiet = false }: { c
   </div>
 }
 
+// This studio is a static document with its own scripts, styles and audio.
+export function LightComposerLink({ meditationId }: { meditationId: string }) {
+  if (meditationId !== 'i-got-it') return null
+  return <a href="/language-of-light/index.html" className="med-light-link">
+    <Waves aria-hidden="true" size={18} /> Compose with light
+  </a>
+}
+
 export function MeditationArtwork({ accent, compact = false }: { accent: string; compact?: boolean }) {
   return <div className={`med-art med-art-${accent} ${compact ? 'med-art-compact' : ''}`} aria-hidden="true">
     <div className="med-art-orbit" /><div className="med-art-sun" /><div className="med-art-hill med-art-hill-back" /><div className="med-art-hill" />

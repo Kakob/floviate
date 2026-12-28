@@ -22,6 +22,17 @@ npm run build
 
 [Guided meditation development notes](docs/guided-meditation-mvp.md) explain script authoring, composition, audio behavior, configuration, and the phone verification checklist. Optional resource destinations and account settings are documented in [web/.env.example](web/.env.example). Missing resource links remain unavailable; no payment or subscription is simulated.
 
+## Language of Light
+
+Choose **Compose with light** on the **I Got It** library card or its meditation setup page. With the dev server running, you can also [open the light composer directly](http://localhost:3004/language-of-light/index.html).
+
+1. Press **Play** to try the two-minute study with recorded AI narration, Alex and Sam’s dinner conversation, and rain.
+2. Select a cue, then tap a palette color to insert a cue after it. Change the duration, intensity or words in the editor. Use **Listen** to hide the editor.
+3. Choose the title to load a 3, 5, 10 or 15 minute version. The longer scores use snapshots of the meditation scripts, rounded to whole seconds. Changed lines and longer versions use device speech when a matching recording is unavailable. Captions still work without speech.
+4. Drafts stay in this browser on this origin. Use **Export** to download an editable JSON score or a timed text script. To move a draft from another site, export its JSON there and choose **I Got It → Open a saved score** here.
+
+The [standalone composer](web/public/language-of-light/) runs from Next’s public directory. Its scores and recording offsets live in `score.js` and `takes.js`. Keep recorded lines and their timings together when editing the two-minute preset. The Floviate logo returns to the library.
+
 ## Preserved task workspace
 
 The original task-management application and database are preserved behind their existing authenticated routes, including `/today`, `/board`, `/list`, and `/calendar`. They are independent of meditation playback and absent from public navigation. Configure Supabase only if you need the account and task features below.

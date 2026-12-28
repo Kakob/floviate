@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Play, Headphones, Sparkles, Clock3 } from 'lucide-react'
 import { MEDITATIONS } from '@/lib/meditation/content'
-import { PublicShell, MeditationArtwork } from './public-shell'
+import { LightComposerLink, MeditationArtwork, PublicShell } from './public-shell'
 
 export function MeditationLibrary() {
   return <PublicShell>
@@ -18,6 +18,7 @@ export function MeditationLibrary() {
         <div className="med-card-art"><MeditationArtwork accent={meditation.accent} /><span className="med-tag">{meditation.status === 'draft' ? 'Coming soon' : 'Free meditation'}</span><span className="med-card-number">0{index + 1}</span></div>
         <div className="med-card-body"><div className="med-eyebrow">{meditation.theme}</div><h3>{meditation.title}</h3><p>{meditation.description}</p>
           {meditation.status === 'published' ? <Link className="med-card-action" href={`/meditations/${meditation.id}`}>Make this moment yours <ArrowRight size={18} /></Link> : <span className="med-card-action med-subtle">A little good fortune is on its way <Sparkles size={17} /></span>}
+          <LightComposerLink meditationId={meditation.id} />
         </div>
       </article>)}</div>
     </section>

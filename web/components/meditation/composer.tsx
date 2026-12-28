@@ -10,7 +10,7 @@ import type { PlayerState } from '@/lib/meditation/player'
 import { readSavedConfig, saveConfig } from '@/lib/meditation/saved-config'
 import type { ComposedSession, MeditationDefinition, MeditationFocus, SessionConfig } from '@/lib/meditation/types'
 import { AmbientControls } from './ambient-controls'
-import { MeditationArtwork, PublicShell } from './public-shell'
+import { LightComposerLink, MeditationArtwork, PublicShell } from './public-shell'
 import { PlayerView } from './player-view'
 import { useAmbientPreview } from './use-ambient-preview'
 
@@ -86,6 +86,7 @@ export function MeditationComposer({ meditation }: { meditation: MeditationDefin
         <p>{meditation.description}</p>
         <blockquote>“{meditation.catchphrase}”</blockquote>
         <div className="med-intro-note"><Sparkles size={18} /><p>A little guidance, a scene to imagine, and room to make it your own.</p></div>
+        <LightComposerLink meditationId={meditation.id} />
         <Link href="/resources" className="med-text-link">Bring your practice onto the page <ArrowRight size={15} /></Link>
       </aside>
       <section className="med-composer-panel" aria-labelledby="composer-title">

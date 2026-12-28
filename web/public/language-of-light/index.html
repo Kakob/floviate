@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b13">
+<title>I Got It • Floviate Light Composer</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="score.js" defer></script>
+<script src="light.js" defer></script>
+<script src="takes.js" defer></script>
+<script src="player.js" defer></script>
+<script src="studio.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/#library" aria-label="Back to the Floviate library" title="Back to the library"><img src="mark.svg" width="40" height="36" alt="">Floviate<span class="word">Language of Light</span></a>
+  <nav aria-label="Workspace">
+    <button id="compose" aria-pressed="true"><i data-icon="compose"></i>Compose</button>
+    <button id="listen" aria-pressed="false"><i data-icon="headphones"></i>Listen</button>
+  </nav>
+  <div class="tools">
+    <button id="help" class="icon" aria-label="Guide to the composer" title="Guide to the composer"><i data-icon="help"></i></button>
+    <button id="export" class="btn" aria-label="Export"><i data-icon="download"></i><span>Export</span></button>
+  </div>
+</header>
+<main>
+  <section id="stage" aria-label="Meditation preview">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="stageTitle">
+      <button id="presets" title="Choose a version of I Got It" aria-label="I Got It • Choose a version">I Got It<i data-icon="chevron"></i></button>
+      <div id="meta"></div>
+    </div>
+    <button id="expand" class="icon" aria-label="Expand light preview" title="Expand light preview"><i data-icon="expand"></i></button>
+    <div id="prompt"></div>
+    <div class="caption">
+      <div id="subtitle"></div>
+      <div id="symbol"></div>
+    </div>
+  </section>
+  <section class="transport" aria-label="Playback controls">
+    <div class="timebox">
+      <div class="time"><span id="elapsed">00:00</span><span class="slash">/</span><span id="total">02:00</span></div>
+      <button id="loop" class="icon" title="Repeat score" aria-label="Repeat score" aria-pressed="false"><i data-icon="loop"></i></button>
+    </div>
+    <div class="player">
+      <button class="icon" id="previous" title="Previous cue" aria-label="Previous cue"><i data-icon="previous"></i></button>
+      <button id="play" title="Play (Space)" aria-label="Play"><i data-icon="play"></i></button>
+      <button class="icon" id="next" title="Next cue" aria-label="Next cue"><i data-icon="next"></i></button>
+    </div>
+    <div class="soundtools">
+      <button class="icon" id="mute" aria-label="Mute" title="Mute"><i data-icon="speaker"></i></button>
+      <input id="volume" type="range" min="0" max="100" value="72" aria-label="Volume">
+      <button class="icon" id="mixer" aria-label="Sound and light settings" title="Sound and light settings"><i data-icon="mix"></i></button>
+    </div>
+  </section>
+  <div class="listenSeek"><input type="range" min="0" value="0" step="0.1" id="playtime" aria-label="Seek in meditation"></div>
+  <div id="workspace">
+    <aside>
+      <div class="sectionTitle"><h2>Light palette</h2><button class="icon small" id="info" aria-label="How to use the light palette" title="How to use the light palette"><i data-icon="info"></i></button></div>
+      <div id="palette"></div>
+    </aside>
+    <section class="timeline" aria-label="Light score">
+      <div class="timelineHead">
+        <div class="sectionTitle"><h2>Light score</h2><span class="rule"></span><button class="icon" id="undo" title="Undo" aria-label="Undo"><i data-icon="undo"></i></button><button class="icon" id="redo" title="Redo" aria-label="Redo"><i data-icon="redo"></i></button></div>
+        <div class="sectionTitle zoom"><button class="icon" id="less" aria-label="Zoom out" title="Zoom out"><i data-icon="zoomout"></i></button><button class="icon" id="more" aria-label="Zoom in" title="Zoom in"><i data-icon="zoomin"></i></button><button id="fit" class="icon" aria-label="Fit score to width" title="Fit score to width"><i data-icon="fit"></i></button></div>
+      </div>
+      <div id="scroller">
+        <div id="track">
+          <div id="ruler" role="slider" tabindex="0" aria-label="Seek in score" aria-valuemin="0"></div>
+          <div id="clips"></div>
+          <div id="needle"></div>
+          <div id="dropLine" hidden></div>
+        </div>
+      </div>
+      <div class="overview" id="overview"><div id="minis"></div><div id="frame"></div></div>
+    </section>
+    <section id="editor" aria-label="Selected cue">
+      <div class="editHead">
+        <button id="type" title="Change the selected light" aria-label="Change the selected light"></button>
+        <span id="counter"></span>
+        <div class="actions">
+          <button class="icon" title="Move earlier" id="earlier" aria-label="Move earlier"><i data-icon="left"></i></button>
+          <button class="icon" title="Move later" id="later" aria-label="Move later"><i data-icon="right"></i></button>
+          <span class="rule"></span>
+          <button class="icon" title="Duplicate cue" id="duplicate" aria-label="Duplicate cue"><i data-icon="copy"></i></button>
+          <button class="icon" title="Delete cue" id="delete" aria-label="Delete cue"><i data-icon="trash"></i></button>
+        </div>
+      </div>
+      <div class="editBody">
+        <div class="script">
+          <label for="script" id="scriptLabel">Narration</label>
+          <textarea id="script" rows="2" maxlength="1400" placeholder="Write a line for the narrator…"></textarea>
+          <div id="description" hidden></div>
+        </div>
+        <div class="duration">
+          <label for="duration">Duration</label>
+          <div class="stepper">
+            <button id="subtract" title="Shorter" aria-label="Shorter"><i data-icon="minus"></i></button>
+            <input type="text" inputmode="numeric" id="duration" maxlength="5" aria-label="Duration in seconds">
+            <button id="add" title="Longer" aria-label="Longer"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+        <div class="intensity">
+          <label for="intensity">Intensity <output id="intensityVal" for="intensity"></output></label>
+          <div class="sliderline"><i data-icon="sun"></i><input type="range" id="intensity" min="5" max="100"></div>
+        </div>
+      </div>
+      <div id="timingNote" hidden></div>
+    </section>
+  </div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="dialogHead"><h2 id="sheetTitle"></h2><button class="icon" id="closeSheet" title="Close" aria-label="Close"><i data-icon="x"></i></button></div>
+  <div id="content"></div>
+</dialog>
+<div id="status" role="status"></div>
+<input hidden id="upload" type="file" accept="application/json,.json">
+</body>
+</html>
