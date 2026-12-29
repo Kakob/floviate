@@ -131,6 +131,7 @@ function editPanel(x,i){
   if(t.at!=null&&!finalNote){
     const title=customContent(x)?'Change content':'Edit content'
     wrap.append(tool('custom changeCue','pencil',title+' for '+name,()=>editContent(x),title))
+    wrap.append(tool('custom recordHere','mic','Record here for '+name,()=>editContent(x,true),'Record here'))
   }
   if(isScene(x)){
     const line=item('label','','sceneSelect')
@@ -153,7 +154,7 @@ function editPanel(x,i){
     if(x.count>1)wrap.append(item('p','Changing the story updates all '+x.count+' scenes.','quote'))
 
   }else if(x.kind==='message'){
-    const b=tool('custom','sliders','Edit personal message',()=>{openEditor();$('ownEnding').open=true;$('ownEnding').scrollIntoView({block:'nearest'})},'Personal message')
+    const b=tool('custom',finalNote?'mic':'sliders','Edit personal message',()=>openEditor('voice'),finalNote?'Record here':'Personal message')
     wrap.append(b)
     if(x.count>1)wrap.append(item('p',x.personal?'Your message goes here.':'Your personal message comes last.','quote'))
   }else if(x.kind==='dialogue'||x.kind==='sound'){
@@ -360,7 +361,7 @@ stack.onpointerup=e=>{if(e.pointerId===held?.ptr)releaseDrag(false)}
 stack.onlostpointercapture=stack.onpointercancel=e=>{if(e.pointerId===held?.ptr)releaseDrag(true)}
 window.addEventListener('blur',()=>releaseDrag(true))
 document.addEventListener('keydown',e=>{
-  if(panel.open||shelf.open||$('composePanel')?.open||e.target.closest('textarea,input,select'))return
+  if(panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('textarea,input,select'))return
   if(e.key==='Escape'&&held){e.preventDefault();e.stopImmediatePropagation();releaseDrag(true)}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
     e.preventDefault();$(e.shiftKey?'redo':'undo').click()

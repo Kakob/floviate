@@ -157,6 +157,8 @@ function paint(){
   captions=plan.captions
   const msg=plan.parts.find(x=>x.personal)
   $('ownEnding').querySelector('summary span').textContent=msg?fmt(msg.start+1):'Add to session'
+  $('hearMessage').hidden=!(msg&&prefs.note)
+  $('hearMessage').querySelector('span').textContent=msg?fmt(msg.start+1):''
   chapters()
   renderBuilder()
   favoriteState()
@@ -172,6 +174,7 @@ function setAudio(preview){
 function busy(value){
   ready=!value
   $('back').disabled=value
+  $('hearMessage').disabled=value
   play.classList.toggle('busy',value)
   for(const id of ['prev','next','play','seek','preview'])$(id).disabled=value
   $('download').setAttribute('aria-disabled',value)
@@ -239,6 +242,7 @@ async function install(next,{keep=false,history=true}={}){
 }
 function failed(){
   busy(false);fault=true
+  $('hearMessage').disabled=true
   for(const id of ['prev','next','seek','preview'])$(id).disabled=true
   $('download').removeAttribute('href');$('download').setAttribute('aria-disabled','true')
   controls();notice('Couldn’t load this visit. Tap play to try again.')
@@ -286,7 +290,7 @@ $('seek').oninput=e=>{dragging=true;if(!playingView)showSession(true);update(+e.
 $('seek').onchange=e=>{dragging=false;jump(+e.target.value)}
 $('seek').onpointercancel=()=>{dragging=false;update(audio.currentTime)}
 document.addEventListener('keydown',e=>{
-  if(panel.open||shelf.open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
+  if(panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(progress+(e.key==='ArrowLeft'?-10:10))}
   if(e.key==='Escape'&&ready&&playingView)setAudio(false)

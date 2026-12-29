@@ -1,0 +1,69 @@
+/* Direct voice entry and an optional first session guide. */
+#voiceEntry,.clipButtons .recordClip,#record{background:linear-gradient(115deg,#293556,#392f59);border-color:#b3c5ff5e;color:#f6f5ff}
+#voiceEntry svg,.clipButtons .recordClip svg,#record svg{color:#bee7ff}
+#voiceEntry,#record,.clipButtons .pill{min-height:44px;white-space:nowrap}
+#hearMessage{color:#e6e0ff;background:#c1a6ff13;border-color:#c1a6ff45;margin:4px 0}
+#hearMessage span{color:#c7c1dc;font:.84rem Clock,monospace}
+.inSession #hearMessage{display:none}
+.playerLinks{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 clamp(14px,4vw,34px);font-size:.9rem;color:#c0bcd6;margin:0 auto 16px;padding:0 8px}
+.playerLinks>*{min-height:44px;text-decoration:none}
+#openGuide{color:#cfc3ff}
+.guideBrand{display:flex;align-items:center;gap:7px;color:#f0edff;font-size:1.15rem;font-weight:700;letter-spacing:-.04em;margin:0 32px 25px 0}
+#welcome{background:radial-gradient(ellipse at top right,#36305a,transparent 62%),#121222;padding-bottom:16px}
+#welcomeTitle{font-size:clamp(1.63rem,6.6vw,2rem);line-height:1.23;outline:none}
+#guideChoices p{margin:10px 0 24px;color:#c7c2da;line-height:1.5}
+.guideChoice{width:100%;justify-content:flex-start;text-align:left;border:1px solid #e1dfff2a;gap:14px;padding:16px 14px;border-radius:18px;background:#1f1f35;margin:0 0 10px;line-height:1.35}
+.guideChoice small{display:block;color:#c2c0d9;margin-top:4px;font-size:.91rem}
+.guideIcon{display:grid;place-items:center;border-radius:50%;background:#c9baff;color:#201b38;width:42px;height:42px;flex:none}
+.guideIcon svg{width:19px;height:19px}
+#learnVoice .guideIcon{color:#c8eaff;background:#2c3e5e}
+#explore,#previousGuide{width:100%;min-height:45px;color:#cbbff3}
+#guideListen ol{padding:0 0 0 22px;line-height:1.55;color:#d2cfe1}
+#guideListen li{padding-left:5px;margin:14px 0}
+#guideListen li::marker{color:var(--lavender);font:.98rem Clock,monospace}
+#guideListen b{color:#f6f5ff}
+#meetPlayer{width:100%;min-height:48px;margin:8px 0 5px;color:#201b38;background:#c9baff;border-radius:28px;font-weight:700}
+#personal.voiceOnly #ownEnding summary{display:none}
+#personal.voiceOnly #voiceIntro{font-size:1rem;line-height:1.5;color:#dbd8eb}
+#personal.voiceOnly h2{font-size:clamp(1.7rem,6vw,2rem)}
+#personal.voiceOnly #example{margin:16px 0 20px}
+#personal > #warning:not(:empty){line-height:1.45}
+#voiceStatus,#composePanel .ownWarning{font-size:.91rem;color:#bfe5ff}
+#voiceStatus:empty{display:none}
+#personal #record.live,.clipButtons .recordClip.live{color:#ffd8e0;background:#572939;border-color:#ff8d9c}
+#personal #record.live svg,.clipButtons .recordClip.live svg{color:currentColor}
+#personal .row,.clipButtons{gap:8px;flex-wrap:wrap}
+.clipButtons .pill{padding:0 12px;gap:6px}
+.clipButtons .clearClip{padding-inline:5px}
+.inspector .recordHere{display:inline-flex;align-items:center;gap:6px}
+.inspector .recordHere svg{width:17px;height:17px}
+#personal .row button{flex:1 1 auto}
+@media(hover:hover){
+ .guideChoice:hover,#voiceEntry:hover,#hearMessage:hover,.clipButtons .recordClip:hover,#record:hover{background:#353354;border-color:#c9baff9c}
+ .playerLinks>*:hover,#openGuide:hover,#explore:hover,#previousGuide:hover{color:white}
+}
+@media(max-width:720px){
+ #shelf,#edit{padding:0;width:42px;height:44px}
+ .actions{gap:5px}
+ #edit span,#shelf span{position:absolute;clip-path:inset(50%);height:1px;width:1px;padding:0;overflow:hidden;white-space:nowrap}
+ #edit{border-color:transparent;background:none}
+ #edit.saved{border-color:#b7acff60}
+ #voiceEntry{padding:0 13px;gap:6px}
+}
+@media(max-width:400px){
+ #voiceEntry{font-size:.87rem;padding-inline:10px}
+ header{padding-inline:13px}
+ .actions{gap:2px}
+ .playerLinks{font-size:.86rem;column-gap:14px}
+}
+@media(max-width:365px){
+ .voiceExtra{display:none}
+ .playerLinks{font-size:.81rem;column-gap:11px}
+ .guideChoice{padding:13px 12px;gap:11px}
+ .clipButtons .pill{padding:0 9px;font-size:.86rem}
+}
+
+.clipScript{font-size:1.02rem;max-height:7.4em;overflow:auto;overflow-wrap:anywhere;margin:12px 0}
+#composePanel .ownLine textarea{margin-top:10px}
+#personal #record:focus-visible{outline-offset:2px}
+@media(max-width:350px){#voiceEntry{padding-inline:9px} .actions{gap:0}}
