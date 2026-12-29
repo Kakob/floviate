@@ -60,6 +60,9 @@
 .med-card p { line-height: 1.8; font-size: 13px; color: var(--med-muted); min-height: 70px; }
 .med-card-action { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--med-line); padding-top: 19px; margin-top: 19px; font-size: 11px; gap: 8px; min-height: 44px; }
 .med-card-action:hover { color: #769267; }
+.med-light-link { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; min-height: 44px; padding: 10px 18px; margin-top: 16px; border-radius: 99px; background: #201f38; color: #f5f4ff; font-size: 14px; font-weight: 500; }
+.med-light-link svg { color: #c7b5ff; }
+.med-light-link:hover { background: #3d365e; }
 .med-method { margin-top: 70px; padding: 43px 47px; background: #eff0e8; border-radius: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 100px; }
 .med-method h2 { font-size: 36px; margin-top: 15px; }
 .med-method p { font-size: 13px; color: var(--med-muted); line-height: 1.85; margin-top: 16px; max-width: 380px; }

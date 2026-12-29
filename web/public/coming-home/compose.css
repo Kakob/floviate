@@ -1,0 +1,88 @@
+#batch,.rowLinks,.composeHead,.composeTabs,.composeField,.clipButtons,.setMarks{display:flex;align-items:center}
+.composeTabs{border-radius:30px;background:#161728;border:1px solid #b7cdff24;padding:3px;gap:2px}
+.composeTabs button{padding:0 15px;min-height:37px;color:#bcb9d8;border-radius:20px;font-size:.92rem}
+.composeTabs [aria-pressed=true]{background:#263951;box-shadow:0 1px 6px #090b1a66;color:#b9e7ff}
+.orderGuide{justify-content:start;gap:8px;margin:12px 0 0}
+.orderGuide button,#batch button{min-height:40px;font-size:.91rem;color:var(--lavender);border:1px solid #cebaff3b;gap:6px;padding-inline:13px;border-radius:24px}
+.orderGuide button svg,#batch svg,.rowLinks svg{width:17px;height:17px;flex:none}
+#addMany{color:#e8e2ff;background:#302746;border-color:#ccb8ff36}
+#selectMany[aria-pressed=true]{background:#392e54;color:white}
+#showLines{margin-left:auto}
+#orderTip{margin:12px 0 14px;font-size:.9rem}
+#batch{display:flex;gap:7px;position:sticky;top:calc(var(--now-top) + var(--now-height));height:56px;padding-bottom:8px;background:var(--night);z-index:2}
+#countPicked{font-size:.91rem;color:#dfd9ff;margin-right:auto}
+#dropPicked{color:#ffb8cb;width:40px;padding:0}
+#endPick{border-color:transparent}
+#batch button{min-width:0}
+#stack .unit.picked{border-color:var(--tint);box-shadow:inset 0 0 20px var(--wash)}
+.picking .unitMain :is(.rowInsert,.grip){display:none}
+.pickPiece{width:44px;min-height:54px;flex:none;color:#aba9bc}
+.pickPiece[aria-pressed=true]{color:var(--tint)}
+.pickPiece[aria-pressed=true] svg{fill:var(--tint);color:#101124}
+.pickPiece[aria-pressed=false] svg{opacity:.5}
+.picking #stack :is(.unit,.unitMain){scroll-margin-top:calc(var(--now-height) + 56px)}
+.inspector .custom{margin-right:20px}
+.inspector .custom:first-child{margin-bottom:6px}
+.inspector .sceneSelect{margin-bottom:11px}
+.rowLinks{flex-wrap:wrap;gap:0 22px;margin:8px 0 -5px}
+.rowLinks button{font-size:.92rem;color:var(--tint);min-height:42px;gap:6px}
+#composePanel{padding:0;width:min(496px,calc(100vw - 24px));color-scheme:dark;--pad:24px;max-height:min(90svh,800px)}
+.composeHead{position:sticky;top:0;z-index:1;background:linear-gradient(165deg,#24203c,#19172a 90%);padding:22px var(--pad) 15px;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff14}
+.composeHead h2{font-size:1.8rem;margin-top:3px}
+.composeHead .eyebrow{font-size:.79rem}
+#cancelCompose{margin-right:-9px;align-self:flex-start}
+#composeBody{padding:10px var(--pad) 17px}
+.composeOption{width:100%;border-bottom:1px solid #ffffff15;padding:14px 2px;gap:13px;border-radius:3px;text-align:left;justify-content:start}
+.composeOption>svg{color:#a9d7ff;width:20px;height:20px;flex:none}
+.composeOption>span:first-of-type{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.composeOption b{font-weight:500;font-size:1.02rem}
+.composeOption small,.composeNote,#composePanel .composeNote,.ownWarning{color:#c5c0da;font-size:.91rem;line-height:1.45}
+.composeOption .chosenTick{color:#a2e7ff}
+.composeOption .setTime{font:.87rem Clock;color:#e2daf7}
+.setMarks{gap:4px}
+.setMarks svg{height:16px;width:16px}
+.composeField{position:relative;gap:12px;margin:8px 0 14px}
+.composeField select{font:1rem DM,sans-serif;flex:1;min-width:0;background:#0f1020;color:white;border:1px solid #d5c6ff36;appearance:none;-webkit-appearance:none;padding:11px 35px 11px 12px;border-radius:13px}
+.composeField svg{position:absolute;pointer-events:none;right:11px;width:16px;color:var(--lavender)}
+.composeTabs{margin:14px 0 8px;background:#0c0c1a80}
+.composeTabs button{flex:1;white-space:nowrap;padding:0 4px}
+.addList:has(.singlePiece){display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 0}
+.singlePiece{color:var(--tint);padding:10px 9px 10px 12px;align-items:center;text-align:left;font-size:.92rem;gap:7px;justify-content:start;border:1px solid color-mix(in srgb,var(--tint) 22%,transparent);background:color-mix(in srgb,var(--tint) 6%,#111121);border-radius:14px;min-height:55px}
+.singlePiece small{font:.8rem Clock;color:#cdc8e5;margin-left:auto}
+.singlePiece span{color:#f1edff}
+.singlePiece svg{flex:none;width:19px;height:19px}
+#composePanel .confirmEdit{background:var(--lavender);color:#1b1332;min-height:46px;border-radius:25px;width:100%;font-weight:700;margin:10px 0 6px}
+#composeWarning{position:sticky;bottom:0;background:#242039;color:#ffd1b9;margin:0;padding:14px var(--pad)}
+#composeWarning:empty,.ownWarning:empty{display:none}
+.ownLine{padding:4px 0 12px;border-bottom:1px solid #ffffff18}
+.ownLine summary{font-size:1rem;color:var(--lavender);padding:12px 0}
+.ownLine textarea{font-size:1rem;margin:0;line-height:1.5}
+.ownLine audio{width:100%;height:40px;margin:10px 0 0}
+.ownWarning{color:#ffd4bb}
+.clipButtons{gap:18px}
+.clearClip{font-size:.9rem;color:#ffbccc;min-height:42px}
+@media(hover:hover){
+  #builder :is(.orderGuide,.rowLinks,#batch) button:hover,.composeOption:hover,.singlePiece:hover,.composeTabs button:hover{background-color:#c4c0ff18;color:white}
+}
+@media(max-width:520px){
+  #orderTip{font-size:.86rem}
+  .orderGuide,#batch{gap:5px}
+  .orderGuide button,#batch button,#showLines{padding-inline:10px;font-size:.89rem}
+  #countPicked{font-size:.83rem}
+  #batch #dropPicked{padding:0;width:36px}
+  #batch #endPick{padding-inline:5px}
+  .setMarks{display:none}
+  .inspector .custom{margin-right:13px;font-size:.89rem}
+  #composePanel{--pad:18px}
+  .addList:has(.singlePiece){grid-template-columns:1fr}
+  .singlePiece{min-height:47px}
+}
+@media(max-width:380px){
+  .orderGuide button,#showLines{padding-inline:8px;gap:4px}
+  .orderGuide #selectMany svg{display:none}
+  #batch button{padding-inline:7px}
+  #orderTip svg{display:none}
+}
+@media(max-width:350px){
+  #showLines svg{display:none}
+}

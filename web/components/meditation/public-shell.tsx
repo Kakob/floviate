@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Waves, ArrowUpRight } from 'lucide-react'
+import { Waves, ArrowUpRight, Home } from 'lucide-react'
 import './meditation.css'
 
 export function PublicShell({ children, active = 'library', quiet = false }: { children: React.ReactNode; active?: 'library' | 'resources' | 'custom'; quiet?: boolean }) {
@@ -15,6 +15,19 @@ export function PublicShell({ children, active = 'library', quiet = false }: { c
     <main className="med-main">{children}</main>
     {!quiet && <footer className="med-footer"><Link href="/" className="med-brand">floviate.</Link><span>A little imagination. A feeling to take with you.</span><span>Made for your everyday.</span></footer>}
   </div>
+}
+
+// Each studio is a standalone document with its own scripts, styles and audio.
+export function LightComposerLink({ meditationId }: { meditationId: string }) {
+  if (meditationId !== 'i-got-it') return null
+  return <>
+    <a href="/coming-home/index.html" className="med-light-link">
+      <Home aria-hidden="true" size={18} /> Coming Home
+    </a>
+    <a href="/language-of-light/index.html" className="med-light-link">
+      <Waves aria-hidden="true" size={18} /> Compose with light
+    </a>
+  </>
 }
 
 export function MeditationArtwork({ accent, compact = false }: { accent: string; compact?: boolean }) {
