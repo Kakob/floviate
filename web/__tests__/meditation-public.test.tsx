@@ -75,6 +75,7 @@ describe('public meditation account isolation', () => {
     expect(screen.getByRole('heading', { name: 'I Am Strong' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'I Am Lucky' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Try a three-minute meditation' })).toHaveAttribute('href', '/meditations/i-got-it')
+    expect(screen.getByRole('link', { name: 'Coming Home' })).toHaveAttribute('href', '/coming-home/index.html')
     expect(screen.getByRole('link', { name: 'Compose with light' })).toHaveAttribute('href', '/language-of-light/index.html')
     expect(screen.getByText('Coming soon')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /tasks|project tracker|sign in/i })).not.toBeInTheDocument()
@@ -125,6 +126,7 @@ describe('composer and transport integration', () => {
   it('starts only on a tap, passes settings, and releases the player on adjust and unmount', () => {
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const { unmount } = render(<MeditationComposer meditation={meditation} />)
+    expect(screen.getByRole('link', { name: 'Coming Home' })).toHaveAttribute('href', '/coming-home/index.html')
     expect(screen.getByRole('link', { name: 'Compose with light' })).toHaveAttribute('href', '/language-of-light/index.html')
     expect(transport.created).not.toHaveBeenCalled()
     expect(transport.start).not.toHaveBeenCalled()

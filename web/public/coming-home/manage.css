@@ -1,0 +1,109 @@
+.mixRow{scroll-margin-top:10px}
+.mixName{min-width:0;gap:10px;justify-content:flex-start;text-align:left;min-height:48px;border-radius:10px}
+.mixName span{min-width:0}
+.mixName svg{flex:none;color:var(--tone);width:21px;height:21px}
+.mixName svg:last-child{width:15px;height:15px;color:#a7a6c4;transition:transform .18s}
+.mixName[aria-expanded=true] svg:last-child{transform:rotate(180deg);color:var(--tone)}
+.managing .mixName,.mixName:hover{color:var(--tone)}
+.quickAdd,.rowInsert{color:var(--tone,var(--tint));border-radius:50%;position:relative;min-height:44px}
+.quickAdd:before,.rowInsert:before{content:"";position:absolute;inset:50% auto auto 50%;width:32px;height:32px;border-radius:50%;transform:translate(-50%,-50%);background:currentColor;opacity:.1}
+.quickAdd svg{width:19px;height:19px}
+.quickAdd:hover:before,.rowInsert:hover:before,.managing .quickAdd:before{opacity:.21}
+.kindPanel{background:linear-gradient(130deg,color-mix(in srgb,var(--tone) 8%,#0c0e1c),#10101e 94%);border:1px solid color-mix(in srgb,var(--tone) 29%,transparent);border-radius:16px;padding:10px 15px 3px;margin:0 0 12px;overflow-anchor:none}
+.manageTop,.placeChoices,.occurrence,.manageFoot{display:flex;align-items:center}
+.manageTop{justify-content:space-between;gap:8px;min-height:34px;flex-wrap:wrap}
+.kindSummary{font-size:.92rem;color:var(--tone);white-space:nowrap;font-variant-numeric:tabular-nums}
+.placeChoices{gap:4px}
+.placeChoices button,.manageFoot button,.moveOcc,.dropOcc{min-height:42px;font-size:.91rem;gap:7px;color:#d4d1eb;border-radius:12px;padding:0 11px}
+.placeChoices button{border:1px solid #eceafe22;background:#ffffff05}
+.placeChoices svg,.manageFoot svg,.dropOcc svg{height:17px;width:17px}
+#builder .placeChoices [aria-pressed=true]{background:color-mix(in srgb,var(--tone) 13%,transparent);color:var(--tone);border-color:color-mix(in srgb,var(--tone) 27%,transparent);opacity:1}
+.kindStrip{display:flex;width:100%;gap:1px;overflow:hidden;border-radius:6px;margin:10px 0 5px;background:#090a153d}
+.kindStrip i{height:7px;background:#3b3c54;flex-basis:0;border-radius:3px}
+.kindStrip .relevant{background:var(--tone)}
+.occList{max-height:min(34svh,275px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8586aa6f transparent}
+.occurrence{gap:5px;scroll-margin-top:8px}
+.occurrence+.occurrence,.manageFoot{border-top:1px solid #ffffff14}
+.inspectOcc{min-height:47px;min-width:0;flex:1;gap:13px;justify-content:flex-start;text-align:left;padding:4px 0}
+.occTime{font:.87rem Clock,monospace;color:var(--tone);min-width:48px}
+.occTitle{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;min-width:0}
+.occTitle b{font-weight:400;font-size:.97rem;line-height:1.32;overflow-wrap:anywhere}
+.occTitle small{font-size:.8rem;color:var(--tone)}
+.moveOcc{color:#cec5ec}
+.dropOcc{width:40px;padding:0;color:#b4afc8}
+.manageFoot{min-height:48px;gap:8px;justify-content:space-between}
+.manageFoot .placeOne{margin-right:auto;padding-left:0;color:var(--tone)}
+.manageFoot .closeManager{padding-right:5px}
+.rowLinks .discard{color:#ffbacc;margin-left:auto}
+.noOccurrences{color:#c9c7e0;font-size:.9rem;line-height:1.5;margin:5px 0 12px}
+#spacePicked{padding:0 11px}
+#spacePicked svg{width:16px}
+.occurrence.justAdded{animation:added 1.7s ease-out}
+@keyframes added{0%,30%{background:color-mix(in srgb,var(--tone) 15%,transparent)}100%{background:transparent}}
+@media(hover:hover){
+  .inspectOcc:hover b{color:var(--tone);text-decoration:underline;text-underline-offset:3px}
+  .dropOcc:hover{color:#ffbacc;background:#ffbacc18}
+  .manageFoot button:hover,.moveOcc:hover,.placeChoices button:hover{color:white;background:#ffffff0c}
+}
+@media(max-width:650px){
+  .mixName{gap:6px}
+  .mixName svg{width:18px;height:18px}
+  .kindPanel{padding:8px 10px 2px}
+  .placeChoices button{font-size:.87rem;padding:0 9px;gap:5px}
+  .quickAdd:before,.rowInsert:before{width:29px;height:29px}
+  #spacePicked{width:36px;padding:0}
+  #spacePicked span{display:none}
+  .rowLinks{gap:0 13px}
+  .rowLinks button{font-size:.88rem;gap:4px}
+  #stack .startTime{display:block;position:absolute;top:calc(50% - 23px);right:77px;width:48px;text-align:center;color:#dad9ee;font-size:.77rem}
+  #stack .unitMain{position:relative}
+  #stack .unit:not([aria-current=true]) .length{transform:translateY(10px)}
+  #stack .unit[aria-current=true] .startTime{display:none}
+  .picking #stack .startTime{right:39px}
+}
+@media(max-width:460px){
+  .mixName{gap:5px}
+  .mixName svg:last-child{width:13px;height:13px}
+  .kindSummary{font-size:.85rem}
+  .placeChoices button{padding:0 7px}
+  .placeChoices svg{display:none}
+  .inspectOcc{gap:6px}
+  .occTime{font-size:.8rem;min-width:40px}
+  .occTitle b{font-size:.91rem}
+  .moveOcc{padding:0 5px}
+  .manageFoot{gap:2px}
+  .manageFoot button{padding-inline:8px}
+  .rowLinks{gap:0 11px}
+  .rowLinks .discard{margin-left:0}
+  #batch{gap:3px}
+  #batch button{padding-inline:7px}
+}
+@media(max-width:385px){
+  #stack .startTime{right:69px}
+  .picking #stack .startTime{right:35px}
+  .rowLinks button{font-size:.86rem}
+  .rowLinks .discard svg{display:none}
+  #batch button{padding-inline:5px}
+  #countPicked{font-size:.8rem}
+}
+@media(max-width:370px){
+  .mixName svg:first-child{display:none}
+  .manageTop{gap:3px}
+  .kindSummary{font-size:.8rem}
+  .placeChoices button{padding-inline:6px}
+  .manageFoot button{padding-inline:6px;font-size:.85rem}
+}
+@media(prefers-reduced-motion:reduce){.occurrence.justAdded{animation:none}}
+.composeOption .spreadTimes{color:var(--lavender);font:.86rem/1.6 Clock,monospace}
+.occTitle .newOcc{background:var(--tone);color:#121427;border-radius:8px;padding:1px 6px}
+@media(max-width:650px){
+  #stack .unit:not([aria-current=true]) .length::before{content:"+"}
+  #stack .length{color:#aaa9c0}
+}
+@media(max-width:460px){
+  .composeField{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+  .composeField span{color:#cecae1;font-size:.9rem}
+  .composeField select{width:100%;text-overflow:ellipsis}
+  .composeField svg{bottom:14px}
+}
+.mixRow:has(.touching)+.kindPanel{pointer-events:none}

@@ -22,6 +22,36 @@ npm run build
 
 [Guided meditation development notes](docs/guided-meditation-mvp.md) explain script authoring, composition, audio behavior, configuration, and the phone verification checklist. Optional resource destinations and account settings are documented in [web/.env.example](web/.env.example). Missing resource links remain unavailable; no payment or subscription is simulated.
 
+## I Got It · Coming Home
+
+Choose **Coming Home** on the **I Got It** library card or setup page, or [open the player locally](http://localhost:3004/coming-home/index.html). The [standalone app](web/public/coming-home/) includes recorded narration, dialogue, ambience and fonts. You can also serve that folder directly with a static HTTP server.
+
+Choose **Relief**, **Joy** or **Belonging**. Under the waveform, open **Session pieces** and pick a three-minute arrangement. Try **Two scenes** with Belonging to hear the story unfold across two connected scenes.
+
+| Arrangement | Guided breath starts | Focus |
+| --- | --- | --- |
+| Original | 0:15 | The original nine pieces |
+| Body release | 0:15 and 1:43 | Feel the weight change hands |
+| Two scenes | 0:00, 1:00 and 2:10 | Follow a story through its second scene |
+| Quiet pause | 0:00, 0:46, 1:43 and 2:22 | Leave 11 seconds of quiet after the message |
+
+Each starts at 3:00. Move, add or remove pieces to change the arrangement and duration. **Undo** restores the previous mix. **A little different** varies the performance while keeping the arrangement. Some additional stories include read-along text. The audio download omits on-screen-only lines.
+
+Favorites, personal recordings and edits stay in the current browser on the current origin. They do not transfer between the hosted app and a local copy.
+
+### Coming Home checks
+
+Run the [standalone tests](tests/coming-home/) from the repository root with Node.js 22 or newer. The last three commands also require FFmpeg.
+
+```bash
+for suite in controls playback compose live-edit stories replay placement fades short; do
+  node "tests/coming-home/$suite.cjs" || break
+done
+node tests/coming-home/three-audio.cjs
+node tests/coming-home/replay-audio.cjs
+node tests/coming-home/fades.cjs --recordings
+```
+
 ## Language of Light
 
 Choose **Compose with light** on the **I Got It** library card or its meditation setup page. With the dev server running, you can also [open the light composer directly](http://localhost:3004/language-of-light/index.html).

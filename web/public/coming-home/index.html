@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070812">
+<title>I Got It · Coming Home — Floviate</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="visits.css">
+<link rel="stylesheet" href="pieces.css">
+<link rel="stylesheet" href="now.css">
+<link rel="stylesheet" href="compose.css">
+<link rel="stylesheet" href="manage.css">
+<script src="light.js" defer></script>
+<script src="moments.js" defer></script>
+<script src="note.js" defer></script>
+<script src="visits.js" defer></script>
+<script src="piece-engine.js" defer></script>
+<script src="guide.js" defer></script>
+<script src="talk.js" defer></script>
+<script src="door.js" defer></script>
+<script src="serial.js" defer></script>
+<script src="echoes.js" defer></script>
+<script src="arcs.js" defer></script>
+<script src="cadence.js" defer></script>
+<script src="placement.js" defer></script>
+<script src="sequence.js" defer></script>
+<script src="player.js" defer></script>
+<script src="now.js" defer></script>
+<script src="blend.js" defer></script>
+<script src="compose.js" defer></script>
+<script src="manage.js" defer></script>
+<script src="builder.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.3S2 14.1 2 7.8C2 2.7 8.5 1 12 6.5 15.5 1 22 2.7 22 7.8c0 6.3-10 12.5-10 12.5Z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="mix" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2.8 0 5-4m4-4q2-4 4-4h3m-3-3 3 3-3 3"/></symbol>
+  <symbol id="twinkle" viewBox="0 0 24 24"><path d="M10 4q0 8 7.5 9Q10 14 10 22q0-8-7.5-9Q10 12 10 4Zm9-2v6m-3-3h6m-3 12v4m-2-2h4"/></symbol>
+  <symbol id="cluster" viewBox="0 0 24 24"><path stroke-width="3" d="M7 5v14m5-14v14m5-14v14"/></symbol>
+  <symbol id="distribute" viewBox="0 0 24 24"><path stroke-width="3" d="M3 5v14m9-14v14m9-14v14"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+  <symbol id="closeX" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="ear" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 18h9m4 0h5M10 4v4m4 8v4M3 12h12m4 0h2M17 10v4"/></symbol>
+  <symbol id="cc" viewBox="0 0 24 24"><rect x="1.5" y="4.4" width="21" height="15.2" rx="3"/><path d="M10 10a2.5 2.5 0 0 0-4 2 2.5 2.5 0 0 0 4 2m8-4a2.5 2.5 0 0 0-4 2 2.5 2.5 0 0 0 4 2"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="playicon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4.3q0-3.1 2.8-1.5l12.4 7.6q2.5 1.6 0 3.2L8.3 21.2q-2.8 1.5-2.8-1.5Z"/></symbol>
+  <symbol id="pauseicon" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4M9 22h6"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9Z" fill="currentColor"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="orderIcon" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path stroke-width="3.3" d="M3.4 6h.1m-.1 6h.1m-.1 6h.1"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 4v16M17 4v16M2 9h5m10 0h5M2 15h5m10 0h5"/></symbol>
+  <symbol id="lotus" viewBox="0 0 24 24"><path d="M12 20C4 20 2 15 2 9q10 2 10 11Zm0 0q0-9 10-11 0 11-10 11ZM8 11q0-5 4-9 4 4 4 9"/></symbol>
+  <symbol id="wind" viewBox="0 0 24 24"><path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h9a3 3 0 1 1-3 3"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h14V9M10 21v-7h4v7"/></symbol>
+  <symbol id="talk" viewBox="0 0 24 24"><path d="M3 15V6q0-3 3-3h8q3 0 3 3v4q0 2-3 2H7l-4 3ZM8 15q0 3 3 3h6l4 3V10"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M3 17q4-5 8-3h4q3 0 1 3h-5m5 0 4-3q3-1 2 2l-6 5H6l-3-4ZM12 2q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5Z"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M10 3a9 9 0 1 0 11 11A9 9 0 0 1 10 3Z"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="less" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M4 10h11a5 5 0 0 1 0 10h-4M10 4l-6 6 6 6"/></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><path stroke-width="3.6" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/></symbol>
+  <symbol id="boxOpen" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/></symbol>
+  <symbol id="selectSome" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m7.5 12 3 3 6-6"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></symbol>
+ <symbol id="bin" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+ <symbol id="stackIcon" viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+ <symbol id="duplicate" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-2 0-2-3V5q0-3 3-3h8q3 0 3 2"/></symbol>
+  <symbol id="reposition" viewBox="0 0 24 24"><path d="M5 5h14M6 17l6-6 6 6"/></symbol>
+ </defs>
+</svg>
+<header>
+  <div class="brand"><img width="39" height="36" src="mark.svg" alt="">Floviate</div>
+  <div class="actions">
+  <button id="shelf" class="pill" aria-label="My favorites" aria-haspopup="dialog"><svg><use href="#heart"/></svg><span>My favorites</span></button>
+  <button id="edit" class="pill" aria-haspopup="dialog"><svg><use href="#sliders"/></svg><span>Make it mine</span></button>
+  </div>
+</header>
+<main>
+  <div id="sky" aria-hidden="true"><canvas id="light"></canvas><img id="vignette" src="home.svg" alt=""></div>
+  <div id="presentation">
+    <section id="intro">
+      <div class="eyebrow"><span>Coming home</span></div>
+      <h1>I Got It</h1>
+      <div id="question" class="sr-only">What would feel good right now?</div>
+      <div class="choices" role="group" aria-labelledby="question">
+        <button data-feel="relief" aria-pressed="true"><i></i>Relief</button>
+        <button data-feel="joy" aria-pressed="false"><i></i>Joy</button>
+        <button data-feel="belong" aria-pressed="false"><i></i>Belonging</button>
+      </div>
+      <div id="visit">
+        <button id="pick" aria-haspopup="dialog" title="Choose a story">
+          <span><b id="sceneName">The warm towel</b><svg><use href="#down"/></svg></span>
+          <small id="meta"></small>
+        </button>
+        <button id="preview" title="Preview this arrangement"><svg><use href="#playicon"/></svg>Preview</button>
+        <button id="keep" class="icon" aria-label="Save to favorites" title="Save to favorites" aria-pressed="false"><svg><use href="#heart"/></svg></button>
+      </div>
+      <div class="variations">
+        <button id="little"><svg><use href="#mix"/></svg>A little different</button>
+        <span></span>
+        <button id="surprise"><svg><use href="#twinkle"/></svg>Surprise me</button>
+      </div>
+    </section>
+    <section id="listen" hidden aria-label="Meditation">
+      <div class="eyebrow" id="chapter"><span>Coming home</span></div>
+      <div id="captionWrap"><p id="caption"></p></div>
+      <div id="listenActions">
+        <button id="back"><svg><use href="#closeX"/></svg><span>Back</span></button>
+        <button id="savedPlaying"><svg><use href="#heart"/></svg><span>Save</span></button>
+      </div>
+      <div id="chapters" hidden></div>
+    </section>
+  </div>
+  <div id="transport">
+    <div id="timeline">
+      <span id="now">0:00</span>
+      <label id="scrub"><svg viewBox="0 0 960 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><clipPath id="progressClip"><rect id="done" width="0" height="100"/></clipPath></defs>
+        <g id="waveColors"></g><path id="allBars" clip-path="url(#progressClip)" stroke="#fff"/>
+      </svg>
+      <span id="divisions" aria-hidden="true"></span><span id="cursor"></span>
+      <input type="range" id="seek" min="0" max="180" value="0" step=".1" aria-label="Meditation position"></label>
+      <span id="endAt">3:32</span>
+    </div>
+    <div class="controls">
+      <button id="captions" aria-pressed="true" class="icon" aria-label="Captions" title="Captions"><svg><use href="#cc"/></svg></button>
+      <button id="prev" class="icon skip" aria-label="Back 10 seconds" title="Back 10 seconds"><svg viewBox="0 0 28 28"><path d="M6 7a11 11 0 1 1-2.4 11M6 2v5.5h5.5"/><text x="14" y="18">10</text></svg></button>
+      <button id="play" aria-label="Play I Got It"><svg><use href="#playicon"/></svg></button>
+      <button id="next" class="icon skip" aria-label="Forward 10 seconds" title="Forward 10 seconds"><svg viewBox="0 0 28 28"><path d="M22 7a11 11 0 1 0 2.4 11M22 2v5.5h-5.5"/><text x="14" y="18">10</text></svg></button>
+      <a id="download" href="relief.mp3" download="Floviate-I-Got-It.mp3" class="icon" title="Download this meditation" aria-label="Download this meditation"><svg><use href="#save"/></svg></a>
+    </div>
+    <span id="spanInfo" hidden></span>
+    <output id="status" role="status"></output>
+  </div>
+  <section id="builder" aria-labelledby="buildTitle">
+    <div class="builderHead">
+      <div>
+        <h2 id="buildTitle" tabindex="-1">Session pieces</h2>
+        <div id="summary" aria-live="polite"></div>
+      </div>
+      <div class="tools">
+        <button id="goOrder" aria-label="Arrange session pieces" title="Arrange session pieces"><svg><use href="#orderIcon"/></svg><span>Arrange</span></button>
+        <button id="undo" aria-label="Undo" title="Undo"><svg><use href="#undoIcon"/></svg></button>
+        <button id="redo" aria-label="Redo" title="Redo"><svg><use href="#undoIcon"/></svg></button>
+      </div>
+    </div>
+    <div class="presetHead">
+      <h3 id="threeTitle">3-minute sessions</h3>
+      <button id="originalThree" data-shape="original" aria-label="Original 3-minute session, 1 guided breath">Original · 1 breath</button>
+    </div>
+    <div id="shortShapes" role="group" aria-labelledby="threeTitle"></div>
+    <p id="breathTimes"><svg aria-hidden="true"><use href="#wind"/></svg><span id="timingHint">Blue lights mark each guided breath.</span></p>
+    <h3 id="moreTitle">Longer sessions</h3>
+    <div id="shapes" role="group" aria-labelledby="moreTitle">
+      <button data-shape="start"><b>Starter</b><small>3:32</small></button>
+      <button data-shape="pair"><b>Two each</b><small>7:30</small></button>
+      <button data-shape="home" title="6 arrivals, 4 breaths, 5 visualizations, then one of each remaining piece" aria-label="Six arrivals, four breaths, five visualizations and one of everything else"><b>6 · 4 · 5</b><small>7:48</small></button>
+      <button data-shape="deep"><b>Six each</b><small>22:30</small></button>
+    </div>
+    <p id="mixHelp">Tap + to add one. Drag the lights to change the count. Tap a name to arrange its pieces.</p>
+    <div id="blend" role="group" aria-label="Session mix" aria-describedby="mixHelp"></div>
+    <div class="builderHead" id="orderHead">
+      <h2 id="orderTitle" tabindex="-1">Session order</h2>
+      <button id="goMix"><svg><use href="#sliders"/></svg>Edit mix</button>
+    </div>
+    <div class="orderGuide">
+      <button id="addMany" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#more"/></svg>Add pieces</button>
+      <button id="selectMany" aria-pressed="false"><svg aria-hidden="true"><use href="#selectSome"/></svg>Select</button>
+      <button id="showLines" aria-pressed="false" aria-controls="stack"><svg aria-hidden="true"><use href="#book"/></svg>Script</button>
+    </div>
+    <div class="hint" id="orderTip"><svg aria-hidden="true"><use href="#grip"/></svg>Drag to move. Tap a title to edit, or + to insert after it.</div>
+    <p id="readInfo" hidden>Pieces marked Read show words over ambience. Downloads include the audio only.</p>
+    <div id="nowPiece" hidden></div>
+    <div id="batch" hidden>
+      <span id="countPicked" aria-live="polite"></span>
+      <button id="movePicked">Move</button>
+      <button id="copyPicked">Copy</button>
+      <button id="spacePicked" title="Spread selected pieces across the session" aria-label="Spread selected pieces across the session"><svg aria-hidden="true"><use href="#distribute"/></svg><span>Spread</span></button>
+      <button id="dropPicked" aria-label="Remove selected pieces"><svg aria-hidden="true"><use href="#bin"/></svg></button>
+      <button id="endPick">Done</button>
+    </div>
+    <ol id="stack" aria-label="Session order"></ol>
+    <div id="buildFoot">
+      <div id="append"></div>
+      <button id="reset" title="Restore the nine original pieces">Original · 3:00</button>
+    </div>
+    <div id="result" role="status" class="sr-only"></div>
+  </section>
+</main>
+<audio id="audio" preload="metadata" playsinline></audio>
+<dialog id="composePanel" aria-labelledby="composeTitle">
+  <div class="composeHead"><div><div class="eyebrow left" id="composeType"></div><h2 id="composeTitle"></h2></div>
+  <button class="icon" id="cancelCompose" aria-label="Close"><svg><use href="#closeX"/></svg></button></div>
+  <div id="composeBody"></div>
+  <p id="composeWarning" role="status"></p>
+</dialog>
+<dialog id="personal" aria-labelledby="dlgtitle">
+  <button class="icon" id="close" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  <div class="eyebrow left">Make it mine</div>
+  <h2 id="dlgtitle">Your way home</h2>
+  <h3>Where are you coming home to?</h3>
+  <div id="places" class="settings" role="group" aria-label="Place">
+    <button data-place="rain"><img alt="" src="home.svg">Rain</button>
+    <button data-place="lake"><img alt="" src="lake.svg">Lake</button>
+    <button data-place="snow"><img alt="" src="snow.svg">Fireside</button>
+  </div>
+  <h3>Who opens the door?</h3>
+  <div id="friends" class="settings" role="group" aria-label="Companion">
+    <button data-person="alex">Alex<small>Steady</small></button>
+    <button data-person="june">June<small>Warm</small></button>
+    <button data-person="wren">Wren<small>Whisper</small></button>
+  </div>
+  <button id="hearDoor"><svg><use href="#ear"/></svg><span>Hear the exchange</span></button>
+  <details id="ownEnding">
+  <summary>Personal message <span></span></summary>
+  <p>Record a line for yourself or choose a voice note, up to 10 seconds. Try something like this.</p>
+  <blockquote id="example"></blockquote>
+  <div class="row">
+    <button id="record" class="pill"><svg><use href="#mic"/></svg><span>Record</span></button>
+    <button id="choose" class="pill"><svg><use href="#upload"/></svg>Choose audio</button>
+    <input id="file" type="file" accept="audio/*,.m4a,.wav,.mp3" hidden>
+  </div>
+  <div id="take" hidden>
+    <audio controls id="sample"></audio><button id="remove">Remove</button>
+  </div>
+  <div class="linebox">
+    <label for="words" id="prompt">Or write a line to read on screen</label>
+    <textarea id="words" rows="2" maxlength="96" placeholder="We saved you a seat."></textarea>
+    <div id="explain">Leave both blank to hear the guide’s line.</div>
+  </div>
+  <div class="footnote">Words and audio are stored in this browser. Favorites keep a copy until you remove them. Clearing site data erases your saved versions.</div>
+  </details>
+  <div id="warning" role="status"></div>
+  <button id="apply">Save my version</button>
+</dialog>
+<dialog id="library" aria-labelledby="listhead">
+  <button class="icon close" id="dismiss" aria-label="Close"><svg><use href="#closeX"/></svg></button>
+  <div class="eyebrow left" id="listtag">Coming home</div>
+  <h2 id="listhead">My favorites</h2>
+  <p id="listhelp"></p>
+  <div id="list"></div>
+</dialog>
+<audio id="audition" preload="none" playsinline></audio>
+</body>
+</html>
