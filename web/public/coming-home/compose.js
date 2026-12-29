@@ -1,7 +1,7 @@
 // Single edits, multi-piece edits and insertions go through the same commit
 // path as the sequencer. The source list stays untouched until confirmation.
 const picked=new Set()
-let picking=false,composeToken=0,clipPlayer=null
+let picking=false,composeToken=0,clipPlayer=null,stopRecordingClip=null
 function endSelection(){
   picking=false
   picked.clear()
@@ -38,6 +38,7 @@ function finishChoosing(){
   markSelected()
 }
 function stopClip(){
+  if(stopRecordingClip){stopRecordingClip();stopRecordingClip=null}
   if(clipPlayer){clipPlayer.pause();clipPlayer.removeAttribute('src');clipPlayer=null}
 }
 function composeDialog(label,title){
@@ -183,11 +184,12 @@ function openAdd(initial){
   }
   choose(false)
 }
-function editContent(x){
+function editContent(x,voiceFirst=false){
   const i=plan.parts.indexOf(x)
   if(i<0)return
   const kind=x.kind,src=prefs.pieces[i],plain=plainPiece(src)
-  const body=composeDialog(types[kind].label,'Edit content')
+  const body=composeDialog(types[kind].label,voiceFirst?'Record here':'Edit content')
+  if(voiceFirst){audio.pause();resumeAfterEdit=false}
   const token=composeToken
   const change=patch=>{
     if(token!==composeToken)return
@@ -197,7 +199,7 @@ function editContent(x){
   }
   const automatic=makePlan(arranged(prefs,prefs.pieces.map(part=>part.id===x.id?plain:part))).parts[i]
   const auto=optionButton('spark','Follow the story',automatic.script.join(' ')||automatic.title,()=>change({}),!customContent(src))
-  body.append(auto)
+  if(!voiceFirst)body.append(auto)
   const own=item('details','','ownLine')
   const summary=item('summary',x.clip||x.line?'Edit my words or recording':'Use my words or recording')
   const text=item('textarea')
@@ -208,6 +210,7 @@ function editContent(x){
   const file=item('input')
   file.type='file';file.accept='audio/*';file.hidden=true
   const choose=tool('pill','upload','Choose audio',()=>file.click(),'Choose audio')
+  const record=tool('pill recordClip','mic','Record',null,'Record')
   const remove=tool('clearClip',null,'Clear recording',()=>setClip(''),'Clear')
   const listen=item('audio')
   listen.controls=true
@@ -215,7 +218,9 @@ function editContent(x){
   listen.onplay=()=>{audio.pause();clipPlayer=listen}
   const hint=item('p','','composeNote'),feedback=item('p','','ownWarning')
   const buttons=item('div','','clipButtons')
-  buttons.append(choose,remove)
+  buttons.append(record,choose,remove)
+  feedback.setAttribute('role','status')
+  listen.setAttribute('aria-label','Preview my recording')
   let clip='',pending=false
   const apply=tool('confirmEdit',null,'Use this content',()=>{
     if(pending)return
@@ -225,29 +230,46 @@ function editContent(x){
   },'Use this content')
   function setClip(value){
     clip=value
+    feedback.textContent=''
     listen.pause()
     listen.hidden=remove.hidden=!clip
     if(clip)listen.src=clip
     else listen.removeAttribute('src')
     hint.textContent=clip?'The recording plays here. Your text is its optional caption.':'Written lines appear on screen only. Add up to 10 seconds of audio for playback and downloads.'
   }
-  file.onchange=async()=>{
-    const blob=file.files[0]
-    if(!blob)return
-    pending=choose.disabled=remove.disabled=apply.disabled=true
+  function lockClip(on){
+    pending=choose.disabled=remove.disabled=apply.disabled=record.disabled=on
+    text.disabled=on
+    listen.controls=!on
+  }
+  bindMicrophone(record,feedback,lockClip,processClip)
+  stopRecordingClip=cancelMicrophone
+  own.ontoggle=()=>{if(token===composeToken&&!own.open)cancelMicrophone()}
+  file.onchange=()=>{if(file.files[0])processClip(file.files[0])}
+  async function processClip(blob){
+    listen.pause()
+    lockClip(true)
     feedback.textContent='Preparing audio…'
     try{
       const result=await prepareFile(blob)
       if(token!==composeToken)return
       setClip(result)
-      feedback.textContent=''
+      feedback.textContent='Preview your recording, then tap Use this content.'
     }catch(e){feedback.textContent=e.message}
-    finally{pending=choose.disabled=remove.disabled=apply.disabled=false;file.value=''}
+    finally{lockClip(false);file.value=''}
   }
-  own.append(summary,text,hint,file,buttons,listen,feedback,apply)
-  own.open=!!(src.clip||src.line)
+  if(voiceFirst){
+    const prompt=item('p','Record up to 10 seconds to replace this piece’s words. Your audio stays in this browser and plays in downloads. Text alone appears on screen.','composeNote')
+    if(x.script.length)body.append(item('blockquote',x.script.join(' '),'clipScript'))
+    text.placeholder='Write a line or add a caption…'
+    text.rows=2
+    own.append(summary,prompt,file,buttons,listen,feedback,text,apply)
+    summary.hidden=true
+  }else own.append(summary,text,hint,file,buttons,listen,feedback,apply)
+  own.open=voiceFirst||!!(src.clip||src.line)
   setClip(src.clip||'')
   body.append(own)
+  if(voiceFirst){record.focus({preventScroll:true});return}
   const options=guideChoices[kind]||[]
   if(!options.length)return
   body.append(item('h3','Recorded guidance'))
@@ -287,7 +309,7 @@ function setupCompose(){
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeCompose()
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&picking&&!dialog.open&&!panel.open&&!shelf.open){
+    if(e.key==='Escape'&&picking&&!$('welcome').open&&!dialog.open&&!panel.open&&!shelf.open){
       e.preventDefault();e.stopImmediatePropagation();finishChoosing()
     }
   },true)

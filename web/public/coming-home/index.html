@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="now.css">
 <link rel="stylesheet" href="compose.css">
 <link rel="stylesheet" href="manage.css">
+<link rel="stylesheet" href="welcome.css">
 <script src="light.js" defer></script>
 <script src="moments.js" defer></script>
 <script src="note.js" defer></script>
@@ -32,6 +33,7 @@
 <script src="compose.js" defer></script>
 <script src="manage.js" defer></script>
 <script src="builder.js" defer></script>
+<script src="welcome.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -79,7 +81,8 @@
   <div class="brand"><img width="39" height="36" src="mark.svg" alt="">Floviate</div>
   <div class="actions">
   <button id="shelf" class="pill" aria-label="My favorites" aria-haspopup="dialog"><svg><use href="#heart"/></svg><span>My favorites</span></button>
-  <button id="edit" class="pill" aria-haspopup="dialog"><svg><use href="#sliders"/></svg><span>Make it mine</span></button>
+  <button id="edit" class="pill" aria-haspopup="dialog" title="Personalize your session"><svg><use href="#sliders"/></svg><span>Make it mine</span></button>
+  <button id="voiceEntry" class="pill" aria-haspopup="dialog" aria-label="Record my voice"><svg aria-hidden="true"><use href="#mic"/></svg><span>Record<span class="voiceExtra"> my voice</span></span></button>
   </div>
 </header>
 <main>
@@ -139,6 +142,12 @@
     <span id="spanInfo" hidden></span>
     <output id="status" role="status"></output>
   </div>
+  <button class="pill" id="hearMessage" hidden><svg aria-hidden="true"><use href="#ear"/></svg>Hear my message <span></span></button>
+  <nav class="playerLinks" aria-label="Help and updates">
+    <button id="openGuide" aria-haspopup="dialog">Quick guide</button>
+    <a href="https://floviate.jacobhiggins-thatguy.chatgpt.site/#whats-new">v0.2.0 · What’s new</a>
+    <a href="https://floviate.jacobhiggins-thatguy.chatgpt.site/?v=0.2.0#feedback">Feedback</a>
+  </nav>
   <section id="builder" aria-labelledby="buildTitle">
     <div class="builderHead">
       <div>
@@ -201,10 +210,37 @@
   <div id="composeBody"></div>
   <p id="composeWarning" role="status"></p>
 </dialog>
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+  <button class="icon close" id="skipGuide" aria-label="Skip guide"><svg aria-hidden="true"><use href="#closeX"/></svg></button>
+  <div class="guideBrand"><img width="34" height="31" src="mark.svg" alt="">Floviate</div>
+  <h2 id="welcomeTitle" tabindex="-1" autofocus>What brings you here?</h2>
+  <div id="guideChoices">
+    <p>Settle in with a story, or leave a message for yourself inside it.</p>
+    <button class="guideChoice" id="learnListen">
+      <span class="guideIcon"><svg aria-hidden="true"><use href="#playicon"/></svg></span>
+      <span><strong>Find my first session</strong><small>Choose a feeling and a length.</small></span>
+    </button>
+    <button class="guideChoice" id="learnVoice">
+      <span class="guideIcon"><svg aria-hidden="true"><use href="#mic"/></svg></span>
+      <span><strong>Record my voice</strong><small>Hear up to 10 seconds of your own words.</small></span>
+    </button>
+    <button id="explore">Explore on my own</button>
+  </div>
+  <div id="guideListen" hidden>
+    <ol>
+      <li>Choose <b>Relief</b>, <b>Joy</b> or <b>Belonging</b> to change the story.</li>
+      <li>Keep the current length or scroll down to <b>3-minute sessions</b> and pick one.</li>
+      <li>Tap <b>Play</b>. Tap the heart beside a story to keep that version in this browser.</li>
+    </ol>
+    <button id="meetPlayer">Show me the player</button>
+    <button id="previousGuide">Back</button>
+  </div>
+</dialog>
 <dialog id="personal" aria-labelledby="dlgtitle">
   <button class="icon" id="close" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
-  <div class="eyebrow left">Make it mine</div>
+  <div id="personalTag" class="eyebrow left">Make it mine</div>
   <h2 id="dlgtitle">Your way home</h2>
+  <div id="storySettings">
   <h3>Where are you coming home to?</h3>
   <div id="places" class="settings" role="group" aria-label="Place">
     <button data-place="rain"><img alt="" src="home.svg">Rain</button>
@@ -218,24 +254,26 @@
     <button data-person="wren">Wren<small>Whisper</small></button>
   </div>
   <button id="hearDoor"><svg><use href="#ear"/></svg><span>Hear the exchange</span></button>
+  </div>
   <details id="ownEnding">
   <summary>Personal message <span></span></summary>
-  <p>Record a line for yourself or choose a voice note, up to 10 seconds. Try something like this.</p>
+  <p id="voiceIntro">Tap <b>Record</b> and allow microphone access, or choose an audio file. You have up to 10 seconds for your message.</p>
   <blockquote id="example"></blockquote>
   <div class="row">
     <button id="record" class="pill"><svg><use href="#mic"/></svg><span>Record</span></button>
     <button id="choose" class="pill"><svg><use href="#upload"/></svg>Choose audio</button>
     <input id="file" type="file" accept="audio/*,.m4a,.wav,.mp3" hidden>
   </div>
+  <p role="status" id="voiceStatus"></p>
   <div id="take" hidden>
-    <audio controls id="sample"></audio><button id="remove">Remove</button>
+    <audio controls id="sample" aria-label="Preview my message"></audio><button id="remove">Remove</button>
   </div>
   <div class="linebox">
     <label for="words" id="prompt">Or write a line to read on screen</label>
     <textarea id="words" rows="2" maxlength="96" placeholder="We saved you a seat."></textarea>
     <div id="explain">Leave both blank to hear the guide’s line.</div>
   </div>
-  <div class="footnote">Words and audio are stored in this browser. Favorites keep a copy until you remove them. Clearing site data erases your saved versions.</div>
+  <div class="footnote">Your words and audio stay in this browser. Favorites keep a copy. Downloads include your recording. Clearing site data erases saved versions.</div>
   </details>
   <div id="warning" role="status"></div>
   <button id="apply">Save my version</button>

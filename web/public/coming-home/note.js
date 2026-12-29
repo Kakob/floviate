@@ -4,9 +4,10 @@ const $ = id => document.getElementById(id)
 const prefKey = 'floviate.comingHome.1'
 const blank = {feel:'relief',cc:true,note:'',words:''}
 let prefs = {...blank}
+let returningListener=false
 try {
   const saved=JSON.parse(localStorage.getItem(prefKey))
-  if(saved && ['relief','joy','belong'].includes(saved.feel)) prefs={...prefs,...saved}
+  if(saved && ['relief','joy','belong'].includes(saved.feel)){prefs={...prefs,...saved}; returningListener=true}
 } catch {}
 function storePrefs() {
   try {localStorage.setItem(prefKey,JSON.stringify(prefs));return true}
@@ -70,9 +71,10 @@ async function prepareFile(blob) {
   return asData(wav([voice]))
 }
 const panel=$('personal'), sample=$('sample')
-let draft='',recorder=null,mic=null,timer=0,attempt=0,waiting=false
+let draft='',attempt=0,waiting=false
 function showDraft(value){
   draft=value
+  $('voiceStatus').textContent=''
   $('take').hidden=!draft
   sample.pause()
   if(draft)sample.src=value
@@ -84,18 +86,26 @@ function lockForm(on){
   waiting=on
   for(const b of ['choose','apply','record','remove','hearDoor'])$(b).disabled=on
   $('words').disabled=on
+  sample.controls=!on
 }
-function openEditor(){
+function openEditor(mode){
+  const voiceOnly=mode==='voice'
+  resumeAfterEdit=false
   if(!audio.paused)audio.pause()
+  panel.classList.toggle('voiceOnly',voiceOnly)
+  $('storySettings').hidden=voiceOnly
+  $('personalTag').textContent=voiceOnly?'Personal message':'Make it mine'
+  $('dlgtitle').textContent=voiceOnly?'Record my voice':'Your way home'
   ++attempt
   $('warning').textContent=''
   $('words').value=prefs.words
   settings={...prefs}
-  $('ownEnding').open=hasNote(prefs)
+  $('ownEnding').open=voiceOnly||hasNote(prefs)
   paintSettings()
   showDraft(prefs.note)
   lockForm(false)
   panel.showModal();panel.scrollTop=0
+  if(voiceOnly)$('record').focus({preventScroll:true})
 }
 $('edit').onclick=openEditor
 $('words').oninput=()=>{if(!draft)showDraft('')}
@@ -105,60 +115,105 @@ async function useFile(file,token){
   lockForm(true)
   $('warning').textContent=''
   sample.pause()
-  try{const value=await prepareFile(file);if(token===attempt)showDraft(value)}
-  catch(e){if(token===attempt)$('warning').textContent=e.message}
+  $('voiceStatus').textContent='Preparing audio…'
+  try{
+    const value=await prepareFile(file)
+    if(token===attempt){
+      showDraft(value)
+      $('voiceStatus').textContent='Listen below, then tap Save my version.'
+    }
+  }
+  catch(e){if(token===attempt){$('voiceStatus').textContent='';$('warning').textContent=e.message}}
   finally{if(token===attempt)lockForm(false)}
 }
 $('file').onchange=()=>{if($('file').files[0])useFile($('file').files[0],++attempt)}
-function stopMic(){
-  clearInterval(timer)
-  if(recorder && recorder.state!=='inactive')recorder.stop()
-  if(mic)mic.getTracks().forEach(t=>t.stop())
-  mic=null;recorder=null
-  $('record').classList.remove('live')
-  $('record').querySelector('span').textContent='Record'
+// Only one microphone request can be active. Closing a dialog invalidates
+// pending permission requests and releases any active tracks immediately.
+let recordingSession
+function cancelMicrophone(){
+  recordingSession?.cancel()
 }
-$('record').onclick=async()=>{
-  stopTest()
-  if(recorder){stopMic();lockForm(true);return}
-  if(waiting)return
-  const token=++attempt
-  lockForm(true)
-  sample.pause()
-  $('warning').textContent=''
-  try{
-    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)throw Error()
-    try{if('audioSession' in navigator)navigator.audioSession.type='auto'}catch{}
-    const live=await navigator.mediaDevices.getUserMedia({audio:true})
-    if(token!==attempt){live.getTracks().forEach(t=>t.stop());return}
-    mic=live
-    const rec=recorder=new MediaRecorder(live)
-    const parts=[]
-    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
-    rec.onstop=()=>{
-      if(token!==attempt)return
-      stopMic()
-      useFile(new Blob(parts,{type:rec.mimeType}),token)
+function bindMicrophone(button,feedback,lock,accept){
+  const caption=button.querySelector('span')
+  button.onclick=async()=>{
+    if(recordingSession){
+      if(recordingSession.button===button)recordingSession.stop()
+      return
     }
-    rec.start()
-    const start=performance.now()
-    $('record').disabled=false
-    $('record').classList.add('live')
-    function tick(){
-      const elapsed=(performance.now()-start)/1000
-      if(elapsed>=9.85)stopMic()
-      else $('record').querySelector('span').textContent='Stop · '+Math.ceil(10-elapsed)+'s'
+    stopTest()
+    audio.pause()
+    resumeAfterEdit=false
+    sample.pause()
+    clipPlayer?.pause()
+    lock(true)
+    feedback.textContent='Waiting for microphone access…'
+    let stream,recorder,timer
+    const chunks=[]
+    const session={button,stop,cancel}
+    recordingSession=session
+    function release(){
+      clearInterval(timer)
+      if(recorder?.state==='recording')recorder.stop()
+      stream?.getTracks().forEach(t=>t.stop())
+      stream=null
+      button.classList.remove('live')
+      caption.textContent='Record'
+      button.setAttribute('aria-label','Record')
     }
-    tick();timer=setInterval(tick,100)
-  }catch{
-    if(token!==attempt)return
-    stopMic()
-    lockForm(false)
-    $('warning').textContent='The microphone is unavailable. Choose a voice note from your device or write a line instead.'
+    function cancel(){
+      if(recordingSession!==session)return
+      recordingSession=null
+      release()
+      lock(false)
+      feedback.textContent=''
+    }
+    function stop(){
+      if(recordingSession!==session||!recorder)return
+      button.disabled=true
+      release()
+    }
+    function unavailable(){
+      if(recordingSession!==session)return
+      cancel()
+      feedback.textContent='Microphone unavailable. Allow microphone access in your browser settings, choose an audio file, or write a line.'
+    }
+    try{
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error()
+      try{if('audioSession' in navigator)navigator.audioSession.type='auto'}catch{}
+      stream=await navigator.mediaDevices.getUserMedia({audio:true})
+      if(recordingSession!==session){stream.getTracks().forEach(t=>t.stop());return}
+      recorder=new MediaRecorder(stream)
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+      recorder.onerror=unavailable
+      recorder.onstop=()=>{
+        if(recordingSession!==session)return
+        recordingSession=null
+        release()
+        accept(new Blob(chunks,{type:recorder.mimeType}))
+      }
+      recorder.start()
+      const start=performance.now()
+      button.disabled=false
+      button.classList.add('live')
+      button.setAttribute('aria-label','Stop recording')
+      feedback.textContent='Recording… Tap Stop when you’re ready.'
+      function tick(){
+        const elapsed=(performance.now()-start)/1000
+        if(elapsed>=9.85)stop()
+        else caption.textContent='Stop · '+Math.ceil(10-elapsed)+'s'
+      }
+      tick();timer=setInterval(tick,100)
+    }catch{unavailable()}
   }
 }
+window.addEventListener('pagehide',cancelMicrophone)
+bindMicrophone($('record'),$('voiceStatus'),on=>{
+  if(on)$('warning').textContent=''
+  lockForm(on)
+},blob=>useFile(blob,++attempt))
+$('ownEnding').ontoggle=()=>{if(!$('ownEnding').open&&panel.open)cancelMicrophone()}
 $('close').onclick=()=>panel.close()
-panel.onclose=()=>{stopTest();++attempt;stopMic();sample.pause();showDraft('');$('words').value=''}
+panel.onclose=()=>{stopTest();++attempt;cancelMicrophone();sample.pause();showDraft('');$('words').value=''}
 panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
 let settings
 const audition=$('audition')
@@ -217,11 +272,19 @@ document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{
 $('apply').onclick=()=>{
   if(waiting)return
   const next={...settings,note:draft,words:$('words').value.trim()}
-  if(hasNote(next)&&(next.note!==prefs.note||next.words!==prefs.words)&&!next.pieces.some(x=>x.kind==='message')){
+  const voiceOnly=panel.classList.contains('voiceOnly')
+  if(voiceOnly&&!hasNote(next)&&!hasNote(prefs)){
+    $('warning').textContent='Record a message, choose audio, or write a line first.'
+    return
+  }
+  if(hasNote(next)&&(voiceOnly||next.note!==prefs.note||next.words!==prefs.words)&&!next.pieces.some(x=>x.kind==='message')){
     const end=next.pieces.findIndex(x=>x.kind==='return')
     next.pieces=insertAt(next.pieces,end===-1?next.pieces.length:end,piece('message'))
     if(timeOf(next.pieces)>maxSeconds){$('warning').textContent='Leave 12 seconds for your message by shortening the session.';return}
   }
   panel.close()
   install(next)
+  if(voiceOnly&&next.note){
+    $('hearMessage').scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
+  }
 }
