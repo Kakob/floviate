@@ -39,6 +39,7 @@
 <script src="companion.js" defer></script>
 <script src="narrate.js" defer></script>
 <link rel="stylesheet" href="conversation.css">
+<link rel="stylesheet" href="practices.css">
 <script src="conversation-library.js" defer></script>
 <script src="conversation-audio.js" defer></script>
 <script src="device-speech.js" defer></script>
@@ -91,6 +92,10 @@
 </svg>
 <header>
   <div class="brand"><img width="39" height="36" src="mark.svg" alt="">Floviate</div>
+  <nav id="practices" aria-label="Meditations">
+    <span aria-current="page">I Got It</span>
+    <a href="flight/index.html"><img src="flight/crest.svg" alt="" width="31" height="16">Flight meditation</a>
+  </nav>
   <div class="actions">
   <button id="shelf" class="pill" aria-label="My favorites" aria-haspopup="dialog"><svg><use href="#heart"/></svg><span>My favorites</span></button>
   <button id="edit" class="pill" aria-haspopup="dialog" title="Personalize your session"><svg><use href="#sliders"/></svg><span>Make it mine</span></button>
@@ -244,7 +249,7 @@
   <div class="guideBrand"><img width="34" height="31" src="mark.svg" alt="">Floviate</div>
   <h2 id="welcomeTitle" tabindex="-1" autofocus>What brings you here?</h2>
   <div id="guideChoices">
-    <p>Start a guided meditation or narrate it yourself.</p>
+    <p>Choose a meditation, take flight or record your voice.</p>
     <button class="guideChoice" id="learnListen">
       <span class="guideIcon"><svg aria-hidden="true"><use href="#playicon"/></svg></span>
       <span><strong>Find my first session</strong><small>Choose a feeling and a length.</small></span>
@@ -257,6 +262,10 @@
       <span class="guideIcon"><svg aria-hidden="true"><use href="#talk"/></svg></span>
       <span><strong>Build a conversation</strong><small>Record your side, write or choose a reply and hear them together.</small></span>
     </button>
+    <a href="flight/index.html" class="guideChoice" id="learnWings">
+      <span class="guideIcon"><img src="flight/crest.svg" width="33" height="17" alt=""></span>
+      <span><strong>Flight meditation</strong><small>Steer through golden rings with one hand. 3 minutes.</small></span>
+    </a>
     <button id="explore">Explore on my own</button>
   </div>
   <div id="guideListen" hidden>

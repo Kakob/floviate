@@ -1,0 +1,22 @@
+/* Keep the meditation switch out of the player and editor while in use. */
+#practices{display:none}
+.simple:not(.inSession) #practices{
+  position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;
+  white-space:nowrap;background:#141525;border:1px solid #d8d0ff2e;border-radius:3rem;
+  font-size:.96rem;padding:3px;gap:1px
+}
+#practices span,#practices a{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:3rem}
+#practices span{padding:0 23px;background:#34334c;color:#fff;box-shadow:inset 0 0 0 1px #eeeaff13}
+#practices a{gap:8px;text-decoration:none;padding:0 18px 0 14px;color:#eee8ff}
+#practices img{filter:drop-shadow(0 1px 5px #ffe5a330)}
+#practices a:hover,#practices a:focus-visible{background:#35354c}
+#learnWings{text-decoration:none}
+#learnWings .guideIcon{background:linear-gradient(110deg,#144061,#2a384f)}
+@media(max-width:1090px){
+  .simple:not(.inSession) #practices{top:calc(100% + 13px);font-size:.925rem}
+  .simple:not(.inSession) #sky{margin-top:calc(112px + max(18px,env(safe-area-inset-top)));height:clamp(126px,calc(100svh - 655px),390px);min-height:124px}
+}
+@media(max-width:365px){
+  #practices span{padding:0 15px}
+  #practices a{gap:5px;padding:0 11px}
+}

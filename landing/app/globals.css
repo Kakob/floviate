@@ -191,3 +191,12 @@ figcaption{text-wrap:balance}
  .brand img{width:29px}
  .heroBody{padding-top:90px}
 }
+
+.flightLink{display:grid;width:min(100%,390px);margin:34px 0 0;padding:24px 25px 23px;border:1px solid #ffebbc55;border-radius:22px;overflow:hidden;gap:5px;color:#fff;background:linear-gradient(0deg,#09162dfc 4%,#0a1d35e0 33%,#0a1d3522 79%),url(/flight-sky.webp) 50% 49%/cover;box-shadow:inset 0 0 62px #0a1d3577}
+.flightLink img{margin:0 auto 37px;filter:drop-shadow(0 1px 5px #28140a99);transition:transform .25s}
+.flightLink .label{color:#fff0bd;text-shadow:0 1px 4px #04182c}
+.flightLink strong{display:flex;align-items:center;justify-content:space-between;font:400 clamp(1.5rem,2.6vw,2rem)/1.24 Lora,Georgia,serif;letter-spacing:-.04em}
+.flightLink span:last-child{color:#e2e5f6;font-size:.95rem}
+.flightLink:hover,.flightLink:focus-visible{border-color:#ffe8ad;color:#fff}
+.flightLink:hover img{transform:translateY(-4px)}
+@media(min-width:821px) and (max-width:990px){nav{gap:17px;font-size:14px}}

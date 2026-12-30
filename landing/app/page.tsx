@@ -20,7 +20,7 @@ function Header(){
   return <header onKeyDown={e=>{if(e.key==="Escape"){toggle(false);menuButton.current?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
     <Logo/>
     <nav id="nav" aria-label="Explore" className={open?"expanded":""} onClick={()=>toggle(false)}>
-      <a href="#how">How it works</a><a href="#whats-new">What’s new</a><a href="#feedback">Feedback</a>
+      <a href="#how">How it works</a><a href={app+"flight/"}>Flight meditation</a><a href="#whats-new">What’s new</a><a href="#feedback">Feedback</a>
     </nav>
     <a href={app} className="open button">Open app <ArrowUpRight size={18}/></a>
     <button ref={menuButton} className="mobile" aria-expanded={open} aria-controls="nav" aria-label={open?"Close menu":"Open menu"} onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}</button>
@@ -134,7 +134,13 @@ export default function Home(){
     <Guide/>
     <section id="whats-new" className="release block">
       <div><div className="label">What’s new</div><h2>Coming Home</h2>
-      <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div></div>
+      <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div>
+      <a className="flightLink" href={app+"flight/"}>
+        <img src="/flight-wings.svg" width="76" height="35" alt=""/>
+        <span className="label">Just for fun · 3 min</span>
+        <strong>Flight meditation <ArrowUpRight size={21}/></strong>
+        <span>Steer through golden rings with one hand.</span>
+      </a></div>
       <div><h3>What would you love to hear?</h3>
       <p><a href={app+"#conversation"}>Build a conversation</a> for Relief, Joy or Belonging. Choose <b>Write my own</b> and type the words you’d like to hear. Try the same line in different voices for free, even before you record your side.</p>
       <p>Your browser offers voices from your device. You can also choose prerecorded AI replies from June, Alex and Wren. Pair up to eight recordings with replies and play them inside your meditation.</p>
