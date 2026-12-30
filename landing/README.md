@@ -13,7 +13,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 npm run dev
 ```
 
-## Release 0.2.0
+## Release 0.3.0
 
 Update the current version and allowed versions in app/page.tsx and app/api/feedback/route.ts together with the player's version links. Keep old versions in both allowed lists for previously opened players. Rebuild and publish both Sites separately. Compare the published player directory against web/public/coming-home after each release. Check the new feedback link, the quick guide and the #record shortcut on a phone.
 

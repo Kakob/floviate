@@ -11,6 +11,7 @@ const position=(time=progress)=>short?storyTime(time):time
 const matching=()=>favorites.find(item=>sameVisit(item,prefs))
 function notice(message){
   clearTimeout(timerNotice)
+  if(typeof introNotice==='function')introNotice(message)
   $('status').textContent=message
   if(message)timerNotice=setTimeout(()=>{$('status').textContent=''},3900)
 }
@@ -19,6 +20,7 @@ function controls(){
   play.setAttribute('aria-label',fault?'Reload meditation':idle?complete?'Replay I Got It':playingView?'Resume':'Play I Got It':'Pause')
   play.querySelector('use').setAttribute('href',idle?'#playicon':'#pauseicon')
   syncOrderPlayback()
+  if(typeof syncIntro==='function')syncIntro()
 }
 function favoriteState(){
   const saved=!!matching()
@@ -122,6 +124,8 @@ function chapters(){
   $('preview').title='Preview · '+fmt(plan.brief)
 }
 function animate(now){
+  // Reserve CPU for the microphone and the local mix under the dialog.
+  if($('narrate')?.open){requestAnimationFrame(animate);return}
   if(!dragging&&!audio.paused&&Math.abs(audio.currentTime-progress)>.035)update(audio.currentTime)
   const t=position(), x=pieceAt(plan.parts,t)
   const style=types[x.kind], active=playingView?x.id:'home'
@@ -256,6 +260,7 @@ async function start(){
   try{await audio.play()}catch(e){if(e.name!=='AbortError')notice('Tap play to start the audio.')}
 }
 function jump(n){
+  if($('narrate')?.open)return
   if(!ready||fault)return
   complete=false
   const to=Math.max(0,Math.min(duration(),n))
@@ -290,16 +295,19 @@ $('seek').oninput=e=>{dragging=true;if(!playingView)showSession(true);update(+e.
 $('seek').onchange=e=>{dragging=false;jump(+e.target.value)}
 $('seek').onpointercancel=()=>{dragging=false;update(audio.currentTime)}
 document.addEventListener('keydown',e=>{
-  if(panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
+  if($('narrate').open||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(progress+(e.key==='ArrowLeft'?-10:10))}
   if(e.key==='Escape'&&ready&&playingView)setAudio(false)
 })
 if(navigator.mediaSession)for(const [action,fn] of Object.entries({
-  play:start,pause:()=>audio.pause(),seekbackward:()=>jump(progress-10),seekforward:()=>jump(progress+10),seekto:x=>jump(x.seekTime)
+  play:()=>{if(!$('narrate').open)start()},pause:()=>audio.pause(),seekbackward:()=>jump(progress-10),seekforward:()=>jump(progress+10),seekto:x=>jump(x.seekTime)
 })){try{navigator.mediaSession.setActionHandler(action,fn)}catch{}}
 for(const b of choices)b.onclick=()=>{
-  if(b.dataset.feel!==prefs.feel)install(evolve(prefs,false,b.dataset.feel))
+  if(b.dataset.feel!==prefs.feel){
+    if(quickMode)pickIntro(b.dataset.feel,plan.total/60)
+    else install(evolve(prefs,false,b.dataset.feel))
+  }
 }
 $('little').onclick=()=>{
   const next=evolve(prefs,false)
@@ -340,6 +348,7 @@ function openShelf(type){
     if(!dbAvailable)$('listhelp').textContent='Browser storage is unavailable. Download your audio to keep it.'
     for(const f of favorites){
       const line=row(visitName(f),fmt(timeOf(partsOf(f)))+' · '+partsOf(f).length+' pieces · '+desc(f),()=>{
+        if(quickMode)studioMode()
         const {id,...visit}=f
         install({...visit,cc:prefs.cc})
       },f.place,sameVisit(f,prefs))

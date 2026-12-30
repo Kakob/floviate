@@ -10,6 +10,10 @@ try {
   if(saved && ['relief','joy','belong'].includes(saved.feel)){prefs={...prefs,...saved}; returningListener=true}
 } catch {}
 function storePrefs() {
+  if(typeof quickMode!=='undefined'&&quickMode){
+    try{localStorage.setItem(prefKey+'.start',JSON.stringify({feel:prefs.feel,min:plan.total/60,cc:prefs.cc}));return true}
+    catch{return false}
+  }
   try {localStorage.setItem(prefKey,JSON.stringify(prefs));return true}
   catch {return false}
 }

@@ -1,0 +1,56 @@
+/* Show one clear path to the first listen. The advanced composer stays mounted. */
+.simple #builder,.simple .variations,.simple #visit,.simple #edit,.simple #toIntro,.simple #hearMessage,
+.simple:not(.inSession) #transport,body:not(.simple) #firstSteps,body:not(.simple) #question{display:none}
+.simple main{min-height:100svh;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.simple #sky{height:clamp(175px,calc(100svh - 514px),420px);margin-top:36px}
+.simple #presentation{margin-top:0}
+.simple h1{font-size:clamp(2.65rem,6.7svh,4.35rem);margin:6px 0 0}
+.simple #question{margin-top:clamp(14px,2.8svh,28px);color:#dedcee;font-size:1.06rem}
+.simple .choices,.lengths{max-width:min(430px,calc(100vw - 36px));margin:14px auto 0;display:grid;grid-template-columns:1fr .86fr 1.2fr;gap:9px}
+.simple [data-feel]{width:100%;padding:0 4px;min-height:49px;gap:8px;line-height:1.2}
+.lengths{display:grid;grid-template-columns:repeat(3,1fr);background:#12131f;border-radius:28px;padding:4px;gap:4px;border:1px solid #ffffff13}
+.lengths button{color:#bdbdd4;min-height:42px;border-radius:30px;font-variant-numeric:tabular-nums;font-size:1rem}
+.lengths button[aria-pressed=true]{background:#35354c;color:#fff;box-shadow:inset 0 0 0 1px #ffffff19}
+.primaryAction{background:linear-gradient(115deg,#ded5ff,#bca5ff);color:#1b1631;border-radius:32px;font-weight:700;min-height:54px;padding:10px 18px;text-align:center;box-shadow:0 4px 23px #ad93ff1f}
+.primaryAction svg{width:20px;height:20px}
+#beginSession{width:min(430px,calc(100vw - 36px));margin:22px auto 0;display:flex;font-size:1.09rem}
+#beginSession svg{fill:currentColor}
+#beginSession:disabled svg{display:none}
+#customize,#resumeMix{display:flex;color:#d6c9fa;margin:7px auto 0;min-height:44px;font-size:.98rem}
+#customize svg{width:18px}
+#resumeMix{margin-top:0;color:#dfdeed}
+#afterSession a,#introInfo{font-size:1rem;padding:12px 9px 0;color:#d3d1ff;margin:0}
+#afterSession a{min-height:44px}
+#toIntro{margin:4px auto 14px;min-height:44px}
+.simple .playerLinks{margin:12px auto 0;color:#b9b8d0}
+.simple.inSession #intro{display:none}
+.simple.inSession #sky{height:clamp(190px,37svh,470px)}
+.simple.inSession #transport{position:relative;padding-top:18px}
+.simple.inSession #captionWrap{min-height:clamp(158px,21svh,235px)}
+.simple header .actions{gap:10px}
+@media(max-width:520px){
+ .simple #sky{margin-top:58px;height:clamp(160px,calc(100svh - 522px),350px)}
+ .simple #presentation{padding:0 2px}
+ .simple #voiceEntry{padding:0 12px;font-size:.91rem}
+ .simple #voiceEntry .voiceExtra{display:inline}
+ .simple .actions{gap:4px}
+ .simple [data-feel]{font-size:.97rem;gap:6px}
+ .simple .choices{gap:6px}
+ .simple #question{margin-top:16px}
+}
+@media(max-width:370px){
+ .simple #voiceEntry .voiceExtra{display:none}
+ .simple [data-feel]{font-size:.89rem}
+ .simple .choices,.lengths{max-width:calc(100vw - 20px)}
+}
+@media(max-height:740px){
+ .simple #sky{height:clamp(135px,calc(100svh - 487px),216px);margin-top:50px}
+ .simple h1{font-size:2.5rem;margin-top:2px}
+ .simple .choices,.lengths{margin-top:10px}
+ #beginSession{margin-top:15px}
+ .simple .playerLinks{margin-top:2px}
+}
+@media(hover:hover){
+ .primaryAction:hover{filter:brightness(1.06)}
+ .lengths button:hover,#customize:hover,#resumeMix:hover{color:#fff}
+}

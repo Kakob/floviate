@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Floviate · A meditation that sounds like you",
-  description: "Try a short guided meditation, choose your story and add a recording in your own voice.",
+  description: "Choose relief, joy or belonging for 3, 5 or 10 minutes. Listen with a guide or record your entire meditation.",
   icons: { icon: "/favicon.svg" }
 };
 export default function Layout({children}: {children: React.ReactNode}) {

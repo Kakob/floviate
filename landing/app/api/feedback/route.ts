@@ -6,7 +6,7 @@ import { feedback } from "../../../db/schema";
 // Keep previous releases when adding a new one so older open players still work.
 const submission = z.object({
   id: z.string().uuid(),
-  version: z.enum(["0.2.0"]),
+  version: z.enum(["0.3.0", "0.2.0"]),
   category: z.enum(["idea", "issue", "love"]),
   message: z.string().trim().min(1).max(1200).refine(s => !s.includes("\u0000")),
   website: z.literal("").optional(),
