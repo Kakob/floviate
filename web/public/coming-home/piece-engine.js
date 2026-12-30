@@ -1,6 +1,6 @@
 // Stream a single, seekable 24 kHz WAV in small PCM blocks. Preview interiors
 // reuse the full mix's Blob storage. Only jumps need a new transition.
-async function renderPieces(p, plan, excerpts, stale = () => false) {
+async function renderPieces(p, plan, excerpts, stale = () => false, conversation = null) {
   const frames = seconds => Math.round(seconds * hz)
   const total = frames(plan.total)
   const place = plan.place || p.place
@@ -46,7 +46,10 @@ async function renderPieces(p, plan, excerpts, stale = () => false) {
   const pending=Array.from(needed)
   async function getSource(name){
     let buffer
-    if (name === '@note' || name.startsWith('@clip/')) {
+    if (name === '@conversation') {
+      if (!conversation) throw Error('Missing conversation audio.')
+      buffer = conversation
+    } else if (name === '@note' || name.startsWith('@clip/')) {
       const recording = name==='@note' ? p.note : p.pieces?.find(x=>x.id===name.slice(6))?.clip
       if (!recording) return
       const bytes = Uint8Array.from(atob(recording.split(',')[1]), ch => ch.charCodeAt(0))

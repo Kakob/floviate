@@ -32,6 +32,10 @@ Choose **Relief**, **Joy** or **Belonging**, select **3, 5 or 10 minutes**, then
 
 **End with a companion reply** adds an optional prerecorded line. Typed keyword matches take priority. When a compatible browser already has a local audio model installed, it may choose a line using up to twelve seconds of closing audio. Otherwise the player uses the selected feeling and detected pauses, or just the feeling. The review explains the choice. This is a single response with no voice cloning or open-ended generation.
 
+[**Build a conversation**](https://app.floviate.com/#conversation) opens the editor from the first screen, the recorder, or Session pieces. Choose a feeling, record or import up to a minute of your own voice, and tap any prerecorded response to hear and select it. **Play both** auditions the pair. Try the same lines with June, Alex or Wren, or pick from the featured collection. Up to eight exchanges can be reordered or edited. The player sends no voice data to a model and generates no new replies.
+
+Use **Play conversation** in Your mix to listen separately or place the exchanges between pieces of the current meditation. Placement applies to the temporary audio mix only. Saving keeps editable recordings, selected clips, background and pause settings in this browser’s IndexedDB. Download a WAV to keep the entire rendered arrangement with the current meditation. Downloads contain personal recordings.
+
 To go deeper, tap **Customize this session**. Under the waveform, open **Session pieces** and pick a three-minute arrangement. Try **Two scenes** with Belonging to hear the story unfold across two connected scenes.
 
 | Arrangement | Guided breath starts | Focus |
@@ -50,11 +54,12 @@ Favorites, personal recordings and edits stay in the current browser on the curr
 Run the [standalone tests](tests/coming-home/) from the repository root with Node.js 22 or newer. The commands after the loop also require FFmpeg.
 
 ```bash
-for suite in controls playback compose live-edit stories replay placement fades short companion durations; do
+for suite in controls playback compose live-edit stories replay placement fades short companion durations conversation-library; do
   node "tests/coming-home/$suite.cjs" || break
 done
 node tests/coming-home/durations.cjs --audio
 node tests/coming-home/voice-track.cjs
+node tests/coming-home/conversation-audio.cjs --all-replies
 node tests/coming-home/three-audio.cjs
 node tests/coming-home/replay-audio.cjs
 node tests/coming-home/fades.cjs --recordings

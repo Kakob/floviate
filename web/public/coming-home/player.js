@@ -125,7 +125,7 @@ function chapters(){
 }
 function animate(now){
   // Reserve CPU for the microphone and the local mix under the dialog.
-  if($('narrate')?.open){requestAnimationFrame(animate);return}
+  if(($('narrate')?.open||$('conversation')?.open)){requestAnimationFrame(animate);return}
   if(!dragging&&!audio.paused&&Math.abs(audio.currentTime-progress)>.035)update(audio.currentTime)
   const t=position(), x=pieceAt(plan.parts,t)
   const style=types[x.kind], active=playingView?x.id:'home'
@@ -260,7 +260,7 @@ async function start(){
   try{await audio.play()}catch(e){if(e.name!=='AbortError')notice('Tap play to start the audio.')}
 }
 function jump(n){
-  if($('narrate')?.open)return
+  if(($('narrate')?.open||$('conversation')?.open))return
   if(!ready||fault)return
   complete=false
   const to=Math.max(0,Math.min(duration(),n))
@@ -295,13 +295,13 @@ $('seek').oninput=e=>{dragging=true;if(!playingView)showSession(true);update(+e.
 $('seek').onchange=e=>{dragging=false;jump(+e.target.value)}
 $('seek').onpointercancel=()=>{dragging=false;update(audio.currentTime)}
 document.addEventListener('keydown',e=>{
-  if($('narrate').open||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
+  if(($('narrate').open||$('conversation')?.open)||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(progress+(e.key==='ArrowLeft'?-10:10))}
   if(e.key==='Escape'&&ready&&playingView)setAudio(false)
 })
 if(navigator.mediaSession)for(const [action,fn] of Object.entries({
-  play:()=>{if(!$('narrate').open)start()},pause:()=>audio.pause(),seekbackward:()=>jump(progress-10),seekforward:()=>jump(progress+10),seekto:x=>jump(x.seekTime)
+  play:()=>{if(!($('narrate').open||$('conversation')?.open))start()},pause:()=>audio.pause(),seekbackward:()=>jump(progress-10),seekforward:()=>jump(progress+10),seekto:x=>jump(x.seekTime)
 })){try{navigator.mediaSession.setActionHandler(action,fn)}catch{}}
 for(const b of choices)b.onclick=()=>{
   if(b.dataset.feel!==prefs.feel){

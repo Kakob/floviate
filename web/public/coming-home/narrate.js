@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('replyWords').value=''
     $('responseText').textContent=''
     $('whyReply').textContent=''
-    $('startTake').disabled=$('importTake').disabled=$('shortNote').disabled=false
+    $('startTake').disabled=$('importTake').disabled=$('voiceConversation').disabled=$('shortNote').disabled=false
     saved=false
     pendingLeave=null
     report('')
@@ -156,6 +156,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   window.addEventListener('pagehide',()=>{if(dlg.open){task?.abort();player.pause();dlg.close()}})
   $('newTake').onclick=()=>leave(reset)
+  $('voiceConversation').onclick=()=>{
+    dlg.close()
+    openConversation()
+  }
   $('shortNote').onclick=()=>{
     dlg.close()
     if(quickMode){studioMode();renderBuilder()}
@@ -187,7 +191,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('startTake').onclick=async()=>{
     const signal=nextTask()
     report('Waiting for microphone access…')
-    $('startTake').disabled=$('importTake').disabled=$('shortNote').disabled=true
+    $('startTake').disabled=$('importTake').disabled=$('voiceConversation').disabled=$('shortNote').disabled=true
     $('voiceListSection').hidden=true
     try{
       const control=await VoiceTrack.capture({seconds:context.total,signal,

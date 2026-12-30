@@ -1,0 +1,100 @@
+/* Conversation builder shares the player's typography and feeling colors. */
+.conversationLaunch{display:flex;margin:11px auto 0;min-height:47px;width:min(430px,calc(100vw - 36px));font-size:1rem;border-radius:32px;color:#e6dbff;background:linear-gradient(120deg,#20263e,#27203c);border:1px solid #bbacff50}
+.conversationLaunch svg{width:20px;color:#c3aeff}
+#conversationPiece{margin:14px 0 5px;width:100%}
+.simple:not(.inSession) #sky{height:clamp(150px,calc(100svh - 573px),420px);min-height:140px}
+@media(max-width:520px){.simple:not(.inSession) #sky{height:clamp(138px,calc(100svh - 582px),350px);min-height:135px}}
+@media(max-height:740px){.simple:not(.inSession) #sky{height:clamp(128px,calc(100svh - 535px),205px);min-height:128px}}
+body:has(#conversation[open]){overflow:hidden}
+#conversation{--accent:#9ddcff;--sheet:#121321;width:min(534px,calc(100vw - 22px));padding:0;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 95% 0,#2b264b88,transparent 42%),var(--sheet);color:var(--ink);border-radius:26px;--edge:25px;box-shadow:0 18px 54px #0008;scrollbar-gutter:stable}
+#conversation button,#conversation a{min-height:42px}
+#conversation button:disabled{cursor:default;opacity:.54}
+#conversation .primaryAction{min-height:49px}
+.conPad{padding:10px var(--edge) 18px}
+.conHead,.conLine,.conLinks,.conActions,#conCapture,#conVoices,#conFeels,.conTools{display:flex;align-items:center;gap:8px}
+.conHead{padding:13px calc(var(--edge) - 9px) 11px var(--edge);background:#181827fa;position:sticky;top:0;z-index:4;border-bottom:1px solid #fff1}
+#conTitle{font-size:1.8rem;flex:1;line-height:1.2;outline:none;letter-spacing:-.032em}
+#conSaved{font-size:.93rem;gap:6px;color:#d2c3ff;padding:0 6px}
+#conSaved svg{width:18px}
+#conClose{width:38px;height:42px}
+.conLine,.conLinks{justify-content:space-between;min-height:37px}
+#conversation h3{margin:0;font:700 1.02rem/1.32 DM,sans-serif;letter-spacing:-.02em;color:var(--ink)}
+#conNumber{font:400 .81rem/1.2 Clock,monospace;color:var(--accent);letter-spacing:.095em;text-transform:uppercase}
+#conversation .conLine button,.conLinks>*,#conTake{font-size:.94rem;color:#d3bfff}
+#conFeels,#conVoices{width:100%;margin:4px 0 9px;gap:6px}
+#conFeels button,#conVoices button{flex:1;padding:4px;border:1px solid #fff2;border-radius:30px;font-size:.97rem;color:#c6c5d8;line-height:1}
+#conFeels [data-mood=belong]{flex:1.2}
+#conFeels [aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#conMe{padding:8px 0 14px;border-bottom:1px solid #ffffff19;margin-bottom:8px;text-align:center}
+#conPrompt,#conCaption{font:1.31rem/1.38 Lora,serif;letter-spacing:-.02em;color:#faf8ff;text-wrap:balance;margin:2px auto 17px}
+#conRecord{flex:1}
+#conCapture .pill{height:48px;padding:0 14px}
+#conRecord.recording{background:#ffccc6}
+#conRecord.recording svg{width:13px;height:13px;background:#431618;border-radius:3px}
+#conRecord.recording use{display:none}
+#conTake{gap:6px;margin-top:4px}
+#conTake svg{width:16px;fill:currentColor}
+#conversation .conSmall{font:400 .9rem/1.4 DM,sans-serif;color:#bcbcd4;letter-spacing:0;overflow-wrap:anywhere;margin:3px 0 9px}
+#conversation #conMicInfo{margin:9px 0 0}
+#conversation #conHint{margin-top:0}
+#conVoices{background:#0b0c17;border:1px solid #ffffff14;padding:3px;border-radius:30px;gap:2px}
+#conVoices button{border:none;font-size:.9rem;min-height:38px}
+#conVoices button:first-child{flex:1.25}
+#conVoices [aria-pressed=true]{background:#33334c;color:#fff}
+.conReply{padding:13px 14px;border-radius:18px;border:1px solid #ffffff16;background:#ffffff06;display:flex;width:100%;text-align:left;line-height:1.44;gap:12px;margin:8px 0;justify-content:flex-start;color:#f1f0ff;scroll-margin-block:80px 120px}
+.conReply[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.conPlay{width:34px;height:34px;flex:none;display:grid;place-content:center;border-radius:50%;color:var(--accent);background:#282b41}
+.conPlay svg{width:16px;height:16px;fill:currentColor}
+.conReply[aria-pressed=true] .conPlay{color:#191827;background:var(--accent)}
+#conversation .conFoot,#conMessage{position:sticky;bottom:0;padding:12px var(--edge) max(15px,env(safe-area-inset-bottom));background:#171825fa;z-index:3;text-align:center;border-top:1px solid #fff2;box-shadow:0 -8px 28px #090a1566}
+#conChoice:empty,#conSavedMsg:empty{display:none}
+#conApply,.conActions>*{flex:1;width:100%}
+#conversation #conMessage{background:#3e2433;color:#ffe2ce;z-index:6;cursor:pointer}
+#conConfirm{width:min(380px,calc(100vw - 40px));text-align:center;background:#232337;padding:23px}
+#conConfirm p{margin:0 0 14px;color:white}
+#conYes{color:#ffc3c2}
+#conListen{text-align:center;border-radius:19px;padding:16px 14px;background:linear-gradient(150deg,#292940,#211e39);margin:7px 0 14px}
+#conListen #conTrackLabel{font-family:Clock,monospace;color:var(--accent);font-size:.83rem}
+#conPlayer{display:block;width:100%;height:45px}
+#conListen #conCaption{font-size:1.15rem;margin:12px auto;min-height:2.7em;display:grid;place-items:center}
+#conOrder{list-style:none;padding:0;margin:4px 0 16px}
+#conOrder li,.conStored{border:1px solid #ffffff1c;background:#ffffff05;border-radius:18px;margin:9px 0;padding:7px 14px 0}
+#conOrder li.active{border-color:var(--accent)}
+.conCue{display:flex;justify-content:flex-start;width:100%;text-align:left;color:#d3d0eb;line-height:1.36;gap:9px;padding:5px 0}
+.conCue svg{width:14px;flex:none;fill:currentColor}
+.conCue b{font-weight:400;font-family:Clock,monospace;color:var(--accent);font-size:.82rem}
+.conCue.on{color:var(--accent)}
+.conTools{border-top:1px solid #ffffff12;gap:3px;justify-content:space-between;margin-top:5px}
+.conTools button{min-width:40px;font-size:.9rem;color:#d5c9f9}
+.conTools button:last-child,.conStored button:last-child{color:#ffbfbf}
+#conMix label{display:block;color:#ceccdf;font-size:.93rem;margin-top:10px}
+#conMix select,#conName{display:block;min-width:0;width:100%;text-overflow:ellipsis;color:#f5f3ff;background:#10101d;border:1px solid #ffffff30;border-radius:14px;padding:10px;min-height:46px;font:1rem DM,sans-serif;margin:6px 0 10px}
+.conFields{display:flex;gap:10px}.conFields>*{flex:1;min-width:0}
+.conActions .pill{height:49px;padding:0 8px;text-decoration:none}
+.conStored{display:flex;gap:8px;align-items:center;padding:9px 12px}
+.conStored button:first-child{flex:1;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;min-width:0;overflow-wrap:anywhere;display:block}
+.conStored small{display:block;color:#bdbdd7}
+#conversation .conActions .primaryAction{font-size:.95rem;padding-inline:10px}
+@media (max-width:530px){
+ #conversation{--edge:17px;border-radius:23px;scrollbar-gutter:auto;max-height:95dvh;width:calc(100vw - 12px)}
+ #conTitle{font-size:1.57rem}
+ .conHead{padding-block:6px}
+ #conPrompt{font-size:1.15rem}
+ .conReply{font-size:.955rem;padding:10px;gap:10px}
+ #conversation .conSmall{font-size:.86rem}
+ #conversation #conChoice{font-size:.82rem}
+ #conversation .conFoot{padding-block:9px max(10px,env(safe-area-inset-bottom))}
+ #conMe{padding-bottom:12px}
+}
+@media(max-width:365px){
+ #conversation{--edge:12px}
+ #conTitle{font-size:1.33rem}
+ #conCapture button{padding-inline:8px}
+ #conversation .conActions>*{font-size:.87rem}
+}
+@media(hover:hover){.conReply:hover,.conversationLaunch:hover{border-color:var(--accent,#cfbfff);background-color:#ffffff10}}
+.conPreviewActions{display:flex;align-items:center;gap:8px}
+.conPreviewActions .pill{height:49px;padding-inline:13px;gap:7px}
+.conPreviewActions .pill svg{width:16px}
+.conPreviewActions #conApply{padding-inline:7px;font-size:.96rem}
+@media(max-width:365px){.conPreviewActions .pill{padding-inline:9px}.conPreviewActions #conApply{font-size:.88rem}}

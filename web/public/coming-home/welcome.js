@@ -27,6 +27,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     markSeen()
     openNarration()
   }
+  function buildConversation(){
+    if(guide.open)guide.close()
+    markSeen()
+    openConversation()
+  }
+  for(const id of ['conversationEntry','conversationPiece','learnConversation'])$(id).onclick=buildConversation
   $('openGuide').onclick=openGuide
   $('voiceEntry').onclick=$('learnVoice').onclick=openVoice
   $('explore').onclick=$('skipGuide').onclick=()=>guide.close()
@@ -52,9 +58,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     play.focus({preventScroll:true})
   }
   function shortcut(){
-    if(!['#record','#guide'].includes(location.hash))return false
-    if($('narrate').open||panel.open||shelf.open||$('composePanel').open)return true
-    if(location.hash==='#record')openVoice()
+    if(!['#record','#guide','#conversation'].includes(location.hash))return false
+    if($('conversation').open||$('narrate').open||panel.open||shelf.open||$('composePanel').open)return true
+    if(location.hash==='#conversation')buildConversation()
+    else if(location.hash==='#record')openVoice()
     else if(!guide.open)openGuide()
     // The hash points at a UI action, not an anchor in the document.
     try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
