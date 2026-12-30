@@ -666,7 +666,7 @@ function guideBack(points,previous){
   if(previous && distances[previous]<.115 && distances[previous]<distances[nearest]+.035)return previous
   return distances[nearest]<.075?nearest:''
 }
-function measure(hand, aspect, history, neutral) {
+function measure(hand, aspect, history, neutral, oneHand) {
   if(!hand || hand.length!==21)return null
   const points=Array.from(hand,p=>p && [p.x,p.y,p.z].every(Number.isFinite)?
     {x:1-p.x,y:p.y,z:p.z}:null)
@@ -691,7 +691,14 @@ function measure(hand, aspect, history, neutral) {
   const proportion=Math.hypot(length,z(0)-z(9))/span
   const reference=neutral[side]?.proportion
   if(margin(points[0])<0 || proportion>2.15 || (reference && proportion>1.4*reference))return null
-  const bank=(a,b)=>Math.atan2(z(a)-z(b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
+  // Remove common front/back tilt from the lateral comparisons. Pinky
+  // and index knuckles sit at different heights even on an open hand.
+  const palmSlope=(z(9)-z(0))/up
+  const fingerSlope=(z(12)-z(9))/Math.max(.35*size,(points[9].y-points[12].y)/aspect)
+  const slope=oneHand && palmSlope*fingerSlope>0 ?
+    Math.sign(palmSlope)*Math.min(Math.abs(palmSlope),Math.abs(fingerSlope)) : 0
+  const lateral=(a,b)=>z(a)-z(b)-slope*(points[b].y-points[a].y)/aspect
+  const bank=(a,b)=>Math.atan2(lateral(a,b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
   const roll=bank(17,5)
   // Fade the thumb's contribution BEFORE it leaves the picture. Outside
   // the frame its depth can be speculative and easily mimic a hard turn.
@@ -699,12 +706,29 @@ function measure(hand, aspect, history, neutral) {
     clamp((margin(points[i])-.025)/.065,0,1)
   const thumb=Math.min(quality(3),quality(4))
   const pinch=thumb>0 && quality(8)>0 && distance(4,8)/size < (prev?.pinch ? .46 : .28)
-  const edgeWeight=Math.min(thumb,quality(19),quality(20))
+  const pinky=Math.min(quality(19),quality(20),quality(15),quality(16))
+  const edgeWeight=Math.min(thumb,pinky)
   const edge=edgeWeight?(bank(19,3)+bank(20,4))/2:roll
   const tilt=(a,b)=>Math.atan2((z(a)+z(b))/2-z(0),(distance(a,0)+distance(b,0))/2)
-  const pitch=.48*tilt(9,13)+.52*tilt(12,16)
+  // Small finger movements used to be divided by the entire extended
+  // hand, then diluted by stationary knuckles. Use a palm-sized ruler.
+  const tips=(z(12)+z(16))/2-z(0), knuckles=(z(9)+z(13))/2-z(0)
+  const pitch=oneHand ? Math.atan2(.7*tips+.3*knuckles,size) : .48*tilt(9,13)+.52*tilt(12,16)
+  // Compare the pinky with the ring finger so moving all fingertips
+  // forward together is a dive. Compare the thumb with its palm edge.
+  const pinkyDepth=Math.atan2(.35*lateral(19,15)+.65*lateral(20,16),size)
+  const thumbDepth=Math.atan2(.35*lateral(3,5)+.65*lateral(4,5),size)
   const edgeHint=guideBack(points,prev?.edgeHint)
-  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion}
+  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion,
+    pinkyDepth,thumbDepth,pinky,thumb}
+}
+
+// Calibrate the edges independently. A clipped thumb cannot cancel an
+// intentional pinky motion or produce a turn when it comes back into view.
+function fingerDelta(h,base,key){
+  const weight=h[key], depth=key+'Depth'
+  if(base[depth]===undefined && weight>.5)base[depth]=h[depth]
+  return base[depth]===undefined ? 0 : weight*(h[depth]-base[depth])
 }
 
 function response(delta, sensitivity) {
@@ -724,26 +748,29 @@ function steering(options) {
   let neutral={}, lastTime=0, last=null, history={}, single=null
   const dual=()=>options.count!==1
   return {
-    center(frames=[]) {
+    center(frames=[],lock=true) {
       if (!last?.complete || last.pinch || performance.now()-lastTime>420) return false
       neutral={}
       for (const h of last.hands) {
         // Median of the steady calibration window limits single-frame jitter.
         const window=frames.flat().filter(f=>f.side===h.side)
         const median=k=>window.length?window.map(f=>f[k]).sort((a,b)=>a-b)[Math.floor(window.length/2)]:h[k]
-        const reliable=(window.length?window:[h]).filter(f=>f.edgeWeight>.5)
-        const edge=reliable.map(f=>f.edge).sort((a,b)=>a-b)[Math.floor(reliable.length/2)]
-        neutral[h.side]={roll:median('roll'),edge,pitch:median('pitch'),proportion:median('proportion')}
+        const reliable=(key,quality)=>{
+          const values=(window.length?window:[h]).filter(f=>f[quality]>.5).map(f=>f[key]).sort((a,b)=>a-b)
+          return values[Math.floor(values.length/2)]
+        }
+        neutral[h.side]={roll:median('roll'),pitch:median('pitch'),proportion:median('proportion'),
+          edge:reliable('edge','edgeWeight'),pinkyDepth:reliable('pinkyDepth','pinky'),thumbDepth:reliable('thumbDepth','thumb')}
         h.x=h.y=0
       }
       last.x=last.y=0
-      single=dual()?null:last.hands[0].side
+      single=dual()||!lock?null:last.hands[0].side
       return true
     },
     read(list,aspect,time) {
       const found={}
       for(const hand of list){
-        const h=measure(hand,aspect,history,neutral)
+        const h=measure(hand,aspect,history,neutral,!dual())
         if(h && (!found[h.side] || h.size>found[h.side].size))found[h.side]=h
       }
       let hands=Object.values(found)
@@ -769,9 +796,14 @@ function steering(options) {
         // Ignore thumb-tip displacement during a pinch. Middle and ring
         // fingers determine pitch independently of the index finger.
         const roll=h.roll-baseline.roll
-        if(baseline.edge===undefined && h.edgeWeight>.5)baseline.edge=h.edge-roll
-        const adjust=h.pinch||baseline.edge===undefined?0:.32*h.edgeWeight
-        const offset=adjust?roll+adjust*(h.edge-baseline.edge-roll):roll
+        let offset=roll
+        if(!h.pinch && !dual()){
+          const fine=fingerDelta(h,baseline,'pinky')-fingerDelta(h,baseline,'thumb')
+          offset+=.76*(h.side==='left'?1:-1)*fine
+        }else if(!h.pinch){
+          if(baseline.edge===undefined && h.edgeWeight>.5)baseline.edge=h.edge-roll
+          if(baseline.edge!==undefined)offset+=.32*h.edgeWeight*(h.edge-baseline.edge-roll)
+        }
         const gain=h.edgeHint?sensitivity*.85:sensitivity
         const x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
         h.x=guard ? prev?.x||0 : prev ? smooth(prev.x,x,dt) : x
@@ -788,8 +820,8 @@ function steering(options) {
   }
 }
 
-function recalibrate(frames) {
-  return current?.steering.center(frames) ?? false
+function recalibrate(frames,lock=true) {
+  return current?.steering.center(frames,lock) ?? false
 }
 
 // The SDK loads a global wasm factory. Serialize graph creation if the camera
@@ -1191,23 +1223,31 @@ const ringCues=[
  ['Follow the light','Follow the last ring to your right. When you’re ready, let your hand return to center.','Turn gently right.'],
  ['Come back','Let your hand come to rest. Feel the chair beneath you again, and take in the room.','Let the wings coast on their own.']
 ]
-function cueFor(index,count){
+function cueFor(index,count,side){
   const original=cues[index]
-  if(count===1)return [...ringCues[index],original[3],original[4]]
-  return original
+  if(count!==1)return original
+  const cue=[...ringCues[index],original[3],original[4]]
+  const dx=offsets[index]?.[0]
+  if(dx && (side==='left'||side==='right')){
+    const direction=dx<0?'left':'right'
+    const finger=direction===side?'Pinky':'Thumb'
+    cue[2]=finger+' side closer to turn '+direction
+  }
+  return cue
 }
 
 return {cues,interval,length,stepAt,stamp,motions,describe,observe,ringTotal,placeRing,cueFor}
 })();
 lib.rig=(()=>{
 const {startHands,recalibrate}=lib.hands;
+const {describe}=lib.practice;
 
 // Shared camera controls for guided practice and the standalone simulator.
 const el=id=>document.getElementById(id)
 const vid=el('cameraFeed')||el('input'), viewer=el('viewer')||el('viewfinder'), bones=el('bones')||el('skeleton')
 const edges=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]]
 let controller=null, sample=null
-const settings={count:1,sensitivity:1}
+const settings={count:1,sensitivity:1,side:null}
 const instructions='Prop your phone sideways. Face your palms toward the camera, fingers up and thumbs inward. Bring a pinky edge closer to turn toward that hand, or the thumb edge closer to turn away. Tip fingertips toward the lens to dive, wrists to climb. Pinch thumb and index to power that wing.'
 function fit(){
   if(viewer.hidden || !vid.videoWidth || !vid.videoHeight)return
@@ -1282,7 +1322,7 @@ function setupMarkup(solo=false){
       <small>Video stays on this device.</small>
     </div>
     <div class="tuning">
-      ${solo?'<b class="soloRig">One hand · Both wings</b>':
+      ${solo?'<b class="soloRig" id="handName">One hand · Both wings</b>':
         '<div class="toggleRig" role="group" aria-label="Wing control"><button id="oneHand">One hand</button><button id="twoHands">Two hands · Beta</button></div>'}
       <div id="rigHint"></div>
       <label for="gain">Sensitivity <output id="gainValue" for="gain"></output></label>
@@ -1302,7 +1342,7 @@ function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
   el('preview').append(viewer)
   viewer.hidden=false
   viewer.style.width=viewer.style.height='100%'
-  let armed=false,started=false,anchor=null,last=0,since=0,frames=[]
+  let armed=false,started=false,anchor=null,last=0,since=0,frames=[],trialSide=null
   function reset(){
     anchor=null
     frames=[]
@@ -1310,16 +1350,18 @@ function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
   }
   function select(count){
     settings.count=count
+    settings.side=trialSide=null
     const both=count===2
     el('twoHands')?.setAttribute('aria-pressed',String(both))
     el('oneHand')?.setAttribute('aria-pressed',String(!both))
     el('rigHint').textContent=both?
       'Turn your phone sideways. Hold both palms up to the lens, thumbs inward. Each hand steers one wing.':
+      solo?'Show either palm, fingers up. Hold still to try the controls before takeoff.':
       'Rest your elbow. Leave space around your thumb. If you see an arrow, slide your hand that way.'
     reset()
     armed=false
     el('start').disabled=false
-    el('start').textContent='Start calibration'
+    el('start').textContent=solo?'Center & fly':'Start calibration'
   }
   const solo=!el('twoHands')
   select(solo?1:settings.count)
@@ -1348,6 +1390,23 @@ function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
     draw(data)
     if(started)return
     const both=settings.count===2
+    const side=data?.hands[0]?.side
+    if(solo && side && side!==settings.side){
+      settings.side=side
+      trialSide=null
+      reset()
+      el('handName').textContent=(side==='left'?'Left':'Right')+' hand · Both wings'
+      const [left,right]=side==='left'?['Pinky','Thumb']:['Thumb','Pinky']
+      el('rigHint').textContent=left+' closer turns left. '+right+' closer turns right. Wrist closer to rise, fingertips closer to dive.'
+    }
+    // Use the actual steering output while the guide is still paused.
+    // Preview calibration never locks the user to the first hand shown.
+    if(solo && !armed && side && trialSide===side){
+      const motion=describe(data)
+      status(motion==='Gliding'?(data.edgeHint?'Slide hand '+data.edgeHint:'Gliding · Try a tilt'):motion)
+      el('holdProgress').style.width=100*Math.max(Math.abs(data.x),Math.abs(data.y),data.boost)+'%'
+      return
+    }
     if(!data?.complete || data.pinch){
       reset()
       status(!data ? (both?'Show both palms and wrists':'Show one palm and wrist'):
@@ -1360,7 +1419,7 @@ function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
       status('Keep fingertips and wrists in view')
       return
     }
-    if(!armed){
+    if(!armed && !solo){
       status(data.edgeHint?'Slide your hand '+data.edgeHint:both?'Both hands in view':'Hand in view')
       return
     }
@@ -1376,10 +1435,16 @@ function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
     }
     last=now
     frames.push(data.hands)
-    const progress=Math.min((now-since)/1600,frames.length/5,1)
+    const progress=Math.min((now-since)/(armed?1600:800),frames.length/5,1)
     el('holdProgress').style.width=(100*progress)+'%'
-    status('Hold still · Takeoff in '+Math.max(1,Math.ceil((1-progress)*1.6)))
-    if(progress===1 && recalibrate(frames)){
+    status(armed?'Hold still · Takeoff in '+Math.max(1,Math.ceil((1-progress)*1.6)):'Hold still to try steering')
+    if(progress===1 && recalibrate(frames,armed)){
+      if(!armed){
+        trialSide=side
+        reset()
+        status('Gliding · Try a tilt')
+        return
+      }
       started=true
       frames=[]
       onLaunch()
@@ -1729,7 +1794,9 @@ function trackingHint(lost){
   app.dataset.tracking=lost?'lost':''
   // Older cached launch pages can lack the optional status region.
   if(!$('trackingHint'))$('coach').insertAdjacentHTML('beforeend','<span id="trackingHint" role="status"></span>')
-  put('trackingHint',lost?(settings.count===2?'Show both palms and wrists':'Show your palm and wrist to resume'):'')
+  const hint=settings.count===2?'Show both palms and wrists':
+    settings.side?'Show your '+settings.side+' palm and wrist, or tap Center to switch hands':'Show your palm and wrist to resume'
+  put('trackingHint',lost?hint:'')
   if(lost){
     $('coach').hidden=false
     put('movement','Flight paused')
@@ -1841,7 +1908,7 @@ function help(inFlight=false){
   const line=(id,title,copy)=>'<div class="line">'+icon(id)+'<p><b>'+title+'</b>'+copy+'</p></div>'
   panel('help','How to fly',
     line('wrist','Follow the rings','Each ring plays its own note. Fly through the center when the rim lights up. Missed rings leave a rest in your melody. You can replay it at the end.')+
-    line('camera','With your camera',guided()?'Rest your elbow and show either palm. Tilt its left or right edge closer to turn. Wrist closer to rise, fingertips closer to dive. Pinch to boost. If an arrow appears in the camera preview, slide your hand that way.':instructions)+
+    line('camera','With your camera',guided()?'Either hand steers both wings. Show one palm. To turn left or right, tilt that edge of your palm toward the camera. Bring your wrist closer to rise or your fingertips closer to dive. Pinch to boost. Follow the preview arrow to stay in view. Tap Center to change hands.':instructions)+
     line('touch','With touch','Drag anywhere in the sky to steer. Release to glide. Hold Boost with another finger. On a keyboard, use the arrows and space bar.')+
     '<small>Pause to turn off ring notes, switch controls or revisit a cue. After three minutes you can keep flying or try the ring challenge.</small>'+
     button('ok','Got it','primary'),inFlight?pause:home)
@@ -1906,7 +1973,7 @@ function pause(message){
   stop()
   const which=stepAt(elapsed)
   const title=guided()?'Practice paused':'Flight paused'
-  const summary=guided()?stamp(elapsed)+' / 3:00 · '+cueFor(which,camera?settings.count:0)[0]:
+  const summary=guided()?stamp(elapsed)+' / 3:00 · '+cueFor(which,camera?settings.count:0,settings.side)[0]:
     type==='free'?'Free flight · '+Math.round(p.z)+' m':p.hits+' rings collected · '+p.results.length+' passed'
   panel('paused',title,
     (message?'<p>'+message+'</p>':'')+
@@ -1964,7 +2031,7 @@ function finish(){
 
 function updateHud(steer){
   const index=stepAt(elapsed)
-  const [phase,text,cam,touch,target]=cueFor(index,camera?settings.count:0)
+  const [phase,text,cam,touch,target]=cueFor(index,camera?settings.count:0,settings.side)
   if(guided()){
     put('clock',stamp(elapsed)+' / 3:00')
     $('progress').value=elapsed

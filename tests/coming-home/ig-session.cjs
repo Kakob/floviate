@@ -44,8 +44,8 @@ const sandbox={
   },
   stopTracking(){cameraOpen=false},center:()=>true,movePreview(){}
 }
-vm.runInNewContext(['practice.js','flight.js','studio.js'].map(source).join('\n')+'\n;this.test={get:()=>({elapsed,mode,tracker,type,camera,prior,frozen}),cues,length,stepAt}',sandbox)
-const {get,cues,length,stepAt}=sandbox.test
+vm.runInNewContext(['practice.js','flight.js','studio.js'].map(source).join('\n')+'\n;this.test={get:()=>({elapsed,mode,tracker,type,camera,prior,frozen}),cues,cueFor,length,stepAt}',sandbox)
+const {get,cues,cueFor,length,stepAt}=sandbox.test
 function advanceFrames(n){for(let i=0;i<n;i++){
   sim+=100
   if(!dom.guide.paused)dom.guide.currentTime+=.1
@@ -57,9 +57,28 @@ assert.equal(length,180)
 assert.equal(stepAt(14.999),0)
 assert.equal(stepAt(15),1)
 assert.equal(stepAt(180),11)
+for(const [index,direction,leftFinger,rightFinger] of [
+  [3,'left','Pinky','Thumb'],[4,'right','Thumb','Pinky'],
+  [9,'left','Pinky','Thumb'],[10,'right','Thumb','Pinky']
+]){
+  const generic=cueFor(index,1)
+  for(const [side,finger] of [['left',leftFinger],['right',rightFinger]]){
+    const cue=cueFor(index,1,side)
+    assert.ok(cue[2].includes(finger)&&cue[2].includes(direction))
+    assert.equal(cue[1],generic[1],'spoken caption stays the same')
+    assert.equal(cueFor(index,0,side),cues[index],'touch cues ignore camera settings')
+    assert.equal(cueFor(index,2,side),cues[index],'two-hand cues are unchanged')
+  }
+  assert.deepEqual(cueFor(index,1,''),generic,'unidentified hands use the generic cue')
+}
+assert.match(cueFor(3,1)[2],/left edge/i)
+assert.match(cueFor(4,1)[2],/right edge/i)
 // Simulate a cached page predating both tracking indicators.
 delete dom.trackingHint
-click('help');click('ok')
+click('help')
+assert.match(dom.body.innerHTML,/Either hand steers both wings/)
+assert.match(dom.body.innerHTML,/Center to change hands/)
+click('ok')
 assert.equal(get().mode,'start')
 click('useTouch')
 advanceFrames(60)
@@ -85,6 +104,7 @@ click('swap')
 click('start')
 assert.equal(dom.guide.src,'golden-rings.mp3')
 assert.ok(dom.guide.paused)
+sandbox.settings.side='left'
 available()
 assert.ok(get().camera)
 readings=null
@@ -92,7 +112,7 @@ advanceFrames(10)
 assert.equal(get().frozen,true)
 assert.equal(chimes,1)
 assert.ok(ringing)
-assert.equal(dom.trackingHint.textContent,'Show your palm and wrist to resume')
+assert.equal(dom.trackingHint.textContent,'Show your left palm and wrist, or tap Center to switch hands')
 assert.ok(dom.guide.paused)
 const held=get().elapsed
 advanceFrames(6)
@@ -106,6 +126,7 @@ assert.equal(dom.trackingHint.textContent,'')
 assert.ok(!ringing)
 assert.ok(sandbox.position.bank<0)
 assert.ok(dom.words.textContent.includes('left edge'))
+assert.match(dom.cue.textContent,/Pinky.*left/)
 assert.equal(sandbox.settings.count,1)
 assert.equal(sandbox.position.ring.index,3)
 assert.equal(flashes,3)
@@ -121,15 +142,17 @@ assert.equal(dom.mini.dataset.drift,'')
 click('recenter')
 sandbox.settings.count=1
 click('start')
+sandbox.settings.side='right'
 available()
 assert.equal(dom.guide.src,'golden-rings.mp3')
-assert.ok(dom.cue.textContent.toLowerCase().includes('left edge'))
+assert.match(dom.cue.textContent,/Thumb.*left/,'recalibration updates the same cue for the other hand')
 sandbox.document.hidden=true
 onhide()
 assert.ok(!cameraOpen&&dom.guide.paused)
 sandbox.document.hidden=false
 click('swap')
 assert.equal(get().camera,false)
+assert.equal(dom.cue.textContent,cues[3][3])
 click('pauseBtn');click('next')
 assert.equal(get().elapsed,60)
 assert.equal(dom.guide.currentTime,60)

@@ -301,6 +301,39 @@ async function wristControl(aspect,side) {
   assert.equal(r.recalibrate(),false)
   sample()
   assert.ok(r.recalibrate())
+  // Small finger motions, not a wholesale change of the knuckles. z stays
+  // relative to the wrist, including when the wrist moves toward the lens.
+  for(const [gesture,ids,axis,direction] of [
+    ['pinky',[19,20],'x',side==='left'?-1:1],
+    ['thumb',[3,4],'x',side==='left'?1:-1],
+    ['wrist',[0],'y',1],
+    ['tips',[8,12,16,20],'y',-1]
+  ]){
+    const points=hand(aspect,side)
+    for(const i of ids)points[i].z=-.18*.14/aspect
+    const origin=points[0].z
+    for(const p of points)p.z-=origin
+    for(let i=0;i<5;i++)r.frame([points],60)
+    assert.ok(r.pose[axis]*direction>.18,side+' '+gesture+' must register a deliberate movement')
+    zero(r.pose[axis==='x'?'y':'x'],gesture+' should not move the other axis')
+    assert.equal(r.pose.pinch,false)
+    for(let i=0;i<12;i++)sample()
+    zero(r.pose[axis],gesture+' returns smoothly to center')
+  }
+  for(const deg of [1,5,-5,20,-20]){
+    const points=hand(aspect,side)
+    const wrist=points[0].y
+    for(const p of points){
+      const d=wrist-p.y
+      p.z=d*Math.sin(deg*Math.PI/180)/aspect
+      p.y=wrist-d*Math.cos(deg*Math.PI/180)
+    }
+    for(let i=0;i<6;i++)r.frame([points],60)
+    if(deg===1)zero(r.pose.y,'minor tremor stays level')
+    else assert.ok(Math.sign(deg)*r.pose.y>.18,'intentional wrist tilt moves vertically')
+    assert.ok(Math.abs(r.pose.x)<.1,'vertical tilt should not pull sideways')
+    for(let i=0;i<12;i++)sample()
+  }
   for(const y of [.715,.90,1.001]){
     assert.equal(stretched(y),null,'reject a stretched wrist, even inside the image')
     assert.equal(r.recalibrate(),false)
@@ -353,6 +386,54 @@ function preview() {
   draw(frame)
   assert.equal(labels[0].text,'R')
   assert.ok(labels[0].y<points[0].y*elements.bones.height)
+}
+
+// Run the real setup, steering and practice labels together, using just
+// one simulated hand at a time. No real camera or extra launch gesture.
+async function trySteering(){
+  const aspect=3/4,r=rig(aspect,{count:1,solo:true})
+  const elements={
+    cameraFeed:Object.assign(r.video,{addEventListener(){}}),
+    viewer:{style:{},parentElement:{clientWidth:160,clientHeight:120}},
+    bones:{getContext:()=>new Proxy({},{get:()=>()=>{}})},
+    preview:{append(){}},gain:{value:'1'}
+  }
+  Object.assign(r.context.document,{body:{append(){}},getElementById:id=>elements[id]})
+  const js=['practice','rig'].map(file=>readFileSync(resolve(__dirname,
+    '../../web/public/coming-home/flight/'+file+'.js'),'utf8')
+    .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+  const ui=vm.runInContext(js+'\n;({setupMarkup,setupCamera,stopTracking,readCamera,settings})',r.context)
+  for(const [,id] of ui.setupMarkup(true).matchAll(/id="([^"]+)"/g))elements[id]??={style:{}}
+  assert.ok(!elements.twoHands)
+  let launches=0
+  ui.setupCamera(()=>launches++,assert.fail,assert.fail)
+  await flush()
+  const show=(side,near,n=12)=>{
+    for(let i=0;i<n;i++)r.frame([hand(aspect,side,{near})])
+    return elements.camState.textContent
+  }
+  assert.match(show('left'),/Gliding/)
+  assert.match(elements.handName.textContent,/Left hand/)
+  assert.match(elements.rigHint.textContent,/Pinky closer turns left/)
+  assert.equal(show('left','pinky'),'Bank left')
+  assert.equal(show('left','thumb'),'Bank right')
+  assert.equal(show('left','wrist'),'Rise')
+  assert.equal(show('left','tips'),'Descend')
+  r.frame([])
+  assert.match(show('right'),/Gliding/)
+  assert.match(elements.handName.textContent,/Right hand/)
+  assert.match(elements.rigHint.textContent,/Thumb closer turns left/)
+  assert.equal(show('right','thumb'),'Bank left')
+  assert.equal(show('right','pinky'),'Bank right')
+  assert.equal(launches,0,'trial is silent and does not start flight')
+  elements.start.onclick()
+  show('right',undefined,19)
+  assert.equal(launches,1)
+  assert.equal(ui.settings.side,'right')
+  show('left','pinky')
+  assert.equal(ui.readCamera(),null,'do not silently swap during flight')
+  ui.stopTracking()
+  r.checkReleased()
 }
 
 async function workerRuntime() {
@@ -588,6 +669,7 @@ async function background() {
 
 async function main() {
   preview()
+  await trySteering()
   for(const aspect of [3/4,4/3,16/9])for(const side of ['left','right'])await wristControl(aspect,side)
   await workerRuntime()
   await background()

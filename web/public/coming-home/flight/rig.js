@@ -1,11 +1,12 @@
 import {startHands,recalibrate} from './hands.js'
+import {describe} from './practice.js'
 
 // Shared camera controls for guided practice and the standalone simulator.
 const el=id=>document.getElementById(id)
 const vid=el('cameraFeed')||el('input'), viewer=el('viewer')||el('viewfinder'), bones=el('bones')||el('skeleton')
 const edges=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]]
 let controller=null, sample=null
-export const settings={count:1,sensitivity:1}
+export const settings={count:1,sensitivity:1,side:null}
 export const instructions='Prop your phone sideways. Face your palms toward the camera, fingers up and thumbs inward. Bring a pinky edge closer to turn toward that hand, or the thumb edge closer to turn away. Tip fingertips toward the lens to dive, wrists to climb. Pinch thumb and index to power that wing.'
 export function fit(){
   if(viewer.hidden || !vid.videoWidth || !vid.videoHeight)return
@@ -80,7 +81,7 @@ export function setupMarkup(solo=false){
       <small>Video stays on this device.</small>
     </div>
     <div class="tuning">
-      ${solo?'<b class="soloRig">One hand · Both wings</b>':
+      ${solo?'<b class="soloRig" id="handName">One hand · Both wings</b>':
         '<div class="toggleRig" role="group" aria-label="Wing control"><button id="oneHand">One hand</button><button id="twoHands">Two hands · Beta</button></div>'}
       <div id="rigHint"></div>
       <label for="gain">Sensitivity <output id="gainValue" for="gain"></output></label>
@@ -100,7 +101,7 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
   el('preview').append(viewer)
   viewer.hidden=false
   viewer.style.width=viewer.style.height='100%'
-  let armed=false,started=false,anchor=null,last=0,since=0,frames=[]
+  let armed=false,started=false,anchor=null,last=0,since=0,frames=[],trialSide=null
   function reset(){
     anchor=null
     frames=[]
@@ -108,16 +109,18 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
   }
   function select(count){
     settings.count=count
+    settings.side=trialSide=null
     const both=count===2
     el('twoHands')?.setAttribute('aria-pressed',String(both))
     el('oneHand')?.setAttribute('aria-pressed',String(!both))
     el('rigHint').textContent=both?
       'Turn your phone sideways. Hold both palms up to the lens, thumbs inward. Each hand steers one wing.':
+      solo?'Show either palm, fingers up. Hold still to try the controls before takeoff.':
       'Rest your elbow. Leave space around your thumb. If you see an arrow, slide your hand that way.'
     reset()
     armed=false
     el('start').disabled=false
-    el('start').textContent='Start calibration'
+    el('start').textContent=solo?'Center & fly':'Start calibration'
   }
   const solo=!el('twoHands')
   select(solo?1:settings.count)
@@ -146,6 +149,23 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
     draw(data)
     if(started)return
     const both=settings.count===2
+    const side=data?.hands[0]?.side
+    if(solo && side && side!==settings.side){
+      settings.side=side
+      trialSide=null
+      reset()
+      el('handName').textContent=(side==='left'?'Left':'Right')+' hand · Both wings'
+      const [left,right]=side==='left'?['Pinky','Thumb']:['Thumb','Pinky']
+      el('rigHint').textContent=left+' closer turns left. '+right+' closer turns right. Wrist closer to rise, fingertips closer to dive.'
+    }
+    // Use the actual steering output while the guide is still paused.
+    // Preview calibration never locks the user to the first hand shown.
+    if(solo && !armed && side && trialSide===side){
+      const motion=describe(data)
+      status(motion==='Gliding'?(data.edgeHint?'Slide hand '+data.edgeHint:'Gliding · Try a tilt'):motion)
+      el('holdProgress').style.width=100*Math.max(Math.abs(data.x),Math.abs(data.y),data.boost)+'%'
+      return
+    }
     if(!data?.complete || data.pinch){
       reset()
       status(!data ? (both?'Show both palms and wrists':'Show one palm and wrist'):
@@ -158,7 +178,7 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
       status('Keep fingertips and wrists in view')
       return
     }
-    if(!armed){
+    if(!armed && !solo){
       status(data.edgeHint?'Slide your hand '+data.edgeHint:both?'Both hands in view':'Hand in view')
       return
     }
@@ -174,10 +194,16 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
     }
     last=now
     frames.push(data.hands)
-    const progress=Math.min((now-since)/1600,frames.length/5,1)
+    const progress=Math.min((now-since)/(armed?1600:800),frames.length/5,1)
     el('holdProgress').style.width=(100*progress)+'%'
-    status('Hold still · Takeoff in '+Math.max(1,Math.ceil((1-progress)*1.6)))
-    if(progress===1 && recalibrate(frames)){
+    status(armed?'Hold still · Takeoff in '+Math.max(1,Math.ceil((1-progress)*1.6)):'Hold still to try steering')
+    if(progress===1 && recalibrate(frames,armed)){
+      if(!armed){
+        trialSide=side
+        reset()
+        status('Gliding · Try a tilt')
+        return
+      }
       started=true
       frames=[]
       onLaunch()

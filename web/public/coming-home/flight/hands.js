@@ -27,7 +27,7 @@ function guideBack(points,previous){
   if(previous && distances[previous]<.115 && distances[previous]<distances[nearest]+.035)return previous
   return distances[nearest]<.075?nearest:''
 }
-function measure(hand, aspect, history, neutral) {
+function measure(hand, aspect, history, neutral, oneHand) {
   if(!hand || hand.length!==21)return null
   const points=Array.from(hand,p=>p && [p.x,p.y,p.z].every(Number.isFinite)?
     {x:1-p.x,y:p.y,z:p.z}:null)
@@ -52,7 +52,14 @@ function measure(hand, aspect, history, neutral) {
   const proportion=Math.hypot(length,z(0)-z(9))/span
   const reference=neutral[side]?.proportion
   if(margin(points[0])<0 || proportion>2.15 || (reference && proportion>1.4*reference))return null
-  const bank=(a,b)=>Math.atan2(z(a)-z(b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
+  // Remove common front/back tilt from the lateral comparisons. Pinky
+  // and index knuckles sit at different heights even on an open hand.
+  const palmSlope=(z(9)-z(0))/up
+  const fingerSlope=(z(12)-z(9))/Math.max(.35*size,(points[9].y-points[12].y)/aspect)
+  const slope=oneHand && palmSlope*fingerSlope>0 ?
+    Math.sign(palmSlope)*Math.min(Math.abs(palmSlope),Math.abs(fingerSlope)) : 0
+  const lateral=(a,b)=>z(a)-z(b)-slope*(points[b].y-points[a].y)/aspect
+  const bank=(a,b)=>Math.atan2(lateral(a,b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
   const roll=bank(17,5)
   // Fade the thumb's contribution BEFORE it leaves the picture. Outside
   // the frame its depth can be speculative and easily mimic a hard turn.
@@ -60,12 +67,29 @@ function measure(hand, aspect, history, neutral) {
     clamp((margin(points[i])-.025)/.065,0,1)
   const thumb=Math.min(quality(3),quality(4))
   const pinch=thumb>0 && quality(8)>0 && distance(4,8)/size < (prev?.pinch ? .46 : .28)
-  const edgeWeight=Math.min(thumb,quality(19),quality(20))
+  const pinky=Math.min(quality(19),quality(20),quality(15),quality(16))
+  const edgeWeight=Math.min(thumb,pinky)
   const edge=edgeWeight?(bank(19,3)+bank(20,4))/2:roll
   const tilt=(a,b)=>Math.atan2((z(a)+z(b))/2-z(0),(distance(a,0)+distance(b,0))/2)
-  const pitch=.48*tilt(9,13)+.52*tilt(12,16)
+  // Small finger movements used to be divided by the entire extended
+  // hand, then diluted by stationary knuckles. Use a palm-sized ruler.
+  const tips=(z(12)+z(16))/2-z(0), knuckles=(z(9)+z(13))/2-z(0)
+  const pitch=oneHand ? Math.atan2(.7*tips+.3*knuckles,size) : .48*tilt(9,13)+.52*tilt(12,16)
+  // Compare the pinky with the ring finger so moving all fingertips
+  // forward together is a dive. Compare the thumb with its palm edge.
+  const pinkyDepth=Math.atan2(.35*lateral(19,15)+.65*lateral(20,16),size)
+  const thumbDepth=Math.atan2(.35*lateral(3,5)+.65*lateral(4,5),size)
   const edgeHint=guideBack(points,prev?.edgeHint)
-  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion}
+  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion,
+    pinkyDepth,thumbDepth,pinky,thumb}
+}
+
+// Calibrate the edges independently. A clipped thumb cannot cancel an
+// intentional pinky motion or produce a turn when it comes back into view.
+function fingerDelta(h,base,key){
+  const weight=h[key], depth=key+'Depth'
+  if(base[depth]===undefined && weight>.5)base[depth]=h[depth]
+  return base[depth]===undefined ? 0 : weight*(h[depth]-base[depth])
 }
 
 function response(delta, sensitivity) {
@@ -85,26 +109,29 @@ function steering(options) {
   let neutral={}, lastTime=0, last=null, history={}, single=null
   const dual=()=>options.count!==1
   return {
-    center(frames=[]) {
+    center(frames=[],lock=true) {
       if (!last?.complete || last.pinch || performance.now()-lastTime>420) return false
       neutral={}
       for (const h of last.hands) {
         // Median of the steady calibration window limits single-frame jitter.
         const window=frames.flat().filter(f=>f.side===h.side)
         const median=k=>window.length?window.map(f=>f[k]).sort((a,b)=>a-b)[Math.floor(window.length/2)]:h[k]
-        const reliable=(window.length?window:[h]).filter(f=>f.edgeWeight>.5)
-        const edge=reliable.map(f=>f.edge).sort((a,b)=>a-b)[Math.floor(reliable.length/2)]
-        neutral[h.side]={roll:median('roll'),edge,pitch:median('pitch'),proportion:median('proportion')}
+        const reliable=(key,quality)=>{
+          const values=(window.length?window:[h]).filter(f=>f[quality]>.5).map(f=>f[key]).sort((a,b)=>a-b)
+          return values[Math.floor(values.length/2)]
+        }
+        neutral[h.side]={roll:median('roll'),pitch:median('pitch'),proportion:median('proportion'),
+          edge:reliable('edge','edgeWeight'),pinkyDepth:reliable('pinkyDepth','pinky'),thumbDepth:reliable('thumbDepth','thumb')}
         h.x=h.y=0
       }
       last.x=last.y=0
-      single=dual()?null:last.hands[0].side
+      single=dual()||!lock?null:last.hands[0].side
       return true
     },
     read(list,aspect,time) {
       const found={}
       for(const hand of list){
-        const h=measure(hand,aspect,history,neutral)
+        const h=measure(hand,aspect,history,neutral,!dual())
         if(h && (!found[h.side] || h.size>found[h.side].size))found[h.side]=h
       }
       let hands=Object.values(found)
@@ -130,9 +157,14 @@ function steering(options) {
         // Ignore thumb-tip displacement during a pinch. Middle and ring
         // fingers determine pitch independently of the index finger.
         const roll=h.roll-baseline.roll
-        if(baseline.edge===undefined && h.edgeWeight>.5)baseline.edge=h.edge-roll
-        const adjust=h.pinch||baseline.edge===undefined?0:.32*h.edgeWeight
-        const offset=adjust?roll+adjust*(h.edge-baseline.edge-roll):roll
+        let offset=roll
+        if(!h.pinch && !dual()){
+          const fine=fingerDelta(h,baseline,'pinky')-fingerDelta(h,baseline,'thumb')
+          offset+=.76*(h.side==='left'?1:-1)*fine
+        }else if(!h.pinch){
+          if(baseline.edge===undefined && h.edgeWeight>.5)baseline.edge=h.edge-roll
+          if(baseline.edge!==undefined)offset+=.32*h.edgeWeight*(h.edge-baseline.edge-roll)
+        }
         const gain=h.edgeHint?sensitivity*.85:sensitivity
         const x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
         h.x=guard ? prev?.x||0 : prev ? smooth(prev.x,x,dt) : x
@@ -149,8 +181,8 @@ function steering(options) {
   }
 }
 
-export function recalibrate(frames) {
-  return current?.steering.center(frames) ?? false
+export function recalibrate(frames,lock=true) {
+  return current?.steering.center(frames,lock) ?? false
 }
 
 // The SDK loads a global wasm factory. Serialize graph creation if the camera

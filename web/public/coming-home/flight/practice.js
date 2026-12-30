@@ -102,8 +102,15 @@ const ringCues=[
  ['Follow the light','Follow the last ring to your right. When you’re ready, let your hand return to center.','Turn gently right.'],
  ['Come back','Let your hand come to rest. Feel the chair beneath you again, and take in the room.','Let the wings coast on their own.']
 ]
-export function cueFor(index,count){
+export function cueFor(index,count,side){
   const original=cues[index]
-  if(count===1)return [...ringCues[index],original[3],original[4]]
-  return original
+  if(count!==1)return original
+  const cue=[...ringCues[index],original[3],original[4]]
+  const dx=offsets[index]?.[0]
+  if(dx && (side==='left'||side==='right')){
+    const direction=dx<0?'left':'right'
+    const finger=direction===side?'Pinky':'Thumb'
+    cue[2]=finger+' side closer to turn '+direction
+  }
+  return cue
 }
