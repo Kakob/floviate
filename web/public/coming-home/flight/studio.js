@@ -64,7 +64,7 @@ function trackingHint(lost){
   app.dataset.tracking=lost?'lost':''
   // Older cached launch pages can lack the optional status region.
   if(!$('trackingHint'))$('coach').insertAdjacentHTML('beforeend','<span id="trackingHint" role="status"></span>')
-  put('trackingHint',lost?(settings.count===2?'Show both palms to resume':'Show your palm to resume'):'')
+  put('trackingHint',lost?(settings.count===2?'Show both palms and wrists':'Show your palm and wrist to resume'):'')
   if(lost){
     $('coach').hidden=false
     put('movement','Flight paused')

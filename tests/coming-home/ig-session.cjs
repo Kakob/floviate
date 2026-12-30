@@ -92,7 +92,7 @@ advanceFrames(10)
 assert.equal(get().frozen,true)
 assert.equal(chimes,1)
 assert.ok(ringing)
-assert.equal(dom.trackingHint.textContent,'Show your palm to resume')
+assert.equal(dom.trackingHint.textContent,'Show your palm and wrist to resume')
 assert.ok(dom.guide.paused)
 const held=get().elapsed
 advanceFrames(6)

@@ -8,13 +8,13 @@ let controller=null, sample=null
 export const settings={count:1,sensitivity:1}
 export const instructions='Prop your phone sideways. Face your palms toward the camera, fingers up and thumbs inward. Bring a pinky edge closer to turn toward that hand, or the thumb edge closer to turn away. Tip fingertips toward the lens to dive, wrists to climb. Pinch thumb and index to power that wing.'
 export function fit(){
-  if(viewer.hidden || !vid.videoWidth)return
+  if(viewer.hidden || !vid.videoWidth || !vid.videoHeight)return
   const r=vid.videoWidth/vid.videoHeight, box=viewer.parentElement
   const h=Math.min(box.clientHeight,box.clientWidth/r)
   viewer.style.width=h*r+'px'
   viewer.style.height=h+'px'
   const height=Math.round(416/r)
-  if(bones.height!==height){bones.width=416;bones.height=height}
+  if(bones.width!==416 || bones.height!==height){bones.width=416;bones.height=height}
 }
 vid.addEventListener('resize',fit)
 window.addEventListener('resize',fit)
@@ -42,7 +42,9 @@ function draw(data){
       c.arc(p.x*w,p.y*h,tip?(pinch?11:6):3,0,Math.PI*2)
       c.fill()
     })
-    const x=points[0].x*w, y=Math.min(h-17,points[0].y*h+15)
+    // Nothing hangs below the wrist. Only independent wings need labels.
+    if(settings.count===1)continue
+    const x=(points[0].x+points[9].x)*w/2, y=(points[0].y+points[9].y)*h/2
     c.beginPath()
     c.fillStyle=pinch?color:'#061325e6'
     c.arc(x,y,15,0,Math.PI*2)
@@ -139,6 +141,7 @@ export function setupCamera(onLaunch,onTouch,onError,prepare=()=>{}){
   }
   function receive(data){
     if(session.signal.aborted)return
+    if(viewer.style.width==='100%')fit()
     sample=data
     draw(data)
     if(started)return

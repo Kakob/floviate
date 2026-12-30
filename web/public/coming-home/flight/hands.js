@@ -27,7 +27,7 @@ function guideBack(points,previous){
   if(previous && distances[previous]<.115 && distances[previous]<distances[nearest]+.035)return previous
   return distances[nearest]<.075?nearest:''
 }
-function measure(hand, aspect, history) {
+function measure(hand, aspect, history, neutral) {
   if(!hand || hand.length!==21)return null
   const points=Array.from(hand,p=>p && [p.x,p.y,p.z].every(Number.isFinite)?
     {x:1-p.x,y:p.y,z:p.z}:null)
@@ -46,6 +46,12 @@ function measure(hand, aspect, history) {
      [0,5,9,13,17].filter(i=>margin(points[i])>=0).length<3)return null
   const side=across>0?'left':'right', prev=history[side]
   const z=i=>points[i].z
+  // Four knuckles can stay visible while the detector puts the wrist on
+  // the forearm. Check the palm in 3D so a real bank can narrow its image.
+  const span=Math.hypot(width,z(5)-z(17))
+  const proportion=Math.hypot(length,z(0)-z(9))/span
+  const reference=neutral[side]?.proportion
+  if(margin(points[0])<0 || proportion>2.15 || (reference && proportion>1.4*reference))return null
   const bank=(a,b)=>Math.atan2(z(a)-z(b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
   const roll=bank(17,5)
   // Fade the thumb's contribution BEFORE it leaves the picture. Outside
@@ -59,12 +65,20 @@ function measure(hand, aspect, history) {
   const tilt=(a,b)=>Math.atan2((z(a)+z(b))/2-z(0),(distance(a,0)+distance(b,0))/2)
   const pitch=.48*tilt(9,13)+.52*tilt(12,16)
   const edgeHint=guideBack(points,prev?.edgeHint)
-  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size}
+  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion}
 }
 
 function response(delta, sensitivity) {
   const t=clamp((Math.abs(delta)-.035/Math.sqrt(sensitivity))*sensitivity/.24,0,1)
   return Math.sign(delta)*t*(.78+.22*t)
+}
+
+// Keep the original damping around neutral. Let a deliberate change of
+// direction reach the flight physics sooner, even at lower camera rates.
+function smooth(previous, target, dt) {
+  const change=target-previous
+  const tau=105-45*clamp((Math.abs(change)-.12)/.45,0,1)
+  return previous+change*(1-Math.exp(-dt/tau))
 }
 
 function steering(options) {
@@ -80,7 +94,7 @@ function steering(options) {
         const median=k=>window.length?window.map(f=>f[k]).sort((a,b)=>a-b)[Math.floor(window.length/2)]:h[k]
         const reliable=(window.length?window:[h]).filter(f=>f.edgeWeight>.5)
         const edge=reliable.map(f=>f.edge).sort((a,b)=>a-b)[Math.floor(reliable.length/2)]
-        neutral[h.side]={roll:median('roll'),edge,pitch:median('pitch')}
+        neutral[h.side]={roll:median('roll'),edge,pitch:median('pitch'),proportion:median('proportion')}
         h.x=h.y=0
       }
       last.x=last.y=0
@@ -90,7 +104,7 @@ function steering(options) {
     read(list,aspect,time) {
       const found={}
       for(const hand of list){
-        const h=measure(hand,aspect,history)
+        const h=measure(hand,aspect,history,neutral)
         if(h && (!found[h.side] || h.size>found[h.side].size))found[h.side]=h
       }
       let hands=Object.values(found)
@@ -113,7 +127,6 @@ function steering(options) {
         const guard=reacquired||(sliding&&!prev.guarded)
         if(reacquired&&h.edgeHint)h.pinch=false
         h.guarded=!!guard
-        const blend=guard?0:prev&&dt<420 ? 1-Math.exp(-dt/105) : 1
         // Ignore thumb-tip displacement during a pinch. Middle and ring
         // fingers determine pitch independently of the index finger.
         const roll=h.roll-baseline.roll
@@ -122,8 +135,8 @@ function steering(options) {
         const offset=adjust?roll+adjust*(h.edge-baseline.edge-roll):roll
         const gain=h.edgeHint?sensitivity*.85:sensitivity
         const x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
-        h.x=(prev?.x||0)*(1-blend)+x*blend
-        h.y=(prev?.y||0)*(1-blend)+y*blend
+        h.x=guard ? prev?.x||0 : prev ? smooth(prev.x,x,dt) : x
+        h.y=guard ? prev?.y||0 : prev ? smooth(prev.y,y,dt) : y
         h.boost=Number(h.pinch)
         history[h.side]=h
       }
@@ -276,11 +289,16 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
     if (stopped()) throw cancelError()
     // Do not start calibration until we have processed a real video frame.
     return new Promise(resolve => {
-      let lastMediaTime = -1, nextTime = 0, sentAt = 0, aspect = 1
-      let lastFrame = performance.now(), waiting = false, stale = false, late = 0
+      let lastMediaTime = -1, nextTime = 0, sentAt = 0, width, height
+      let lastFrame = performance.now(), waiting = false, stale = false
+      let late = 0, timely = 0
+      const maxAge = () => worker ? 160 : 350
 
       function clearPose() {
-        if (!stale) onData(null)
+        if (stale) return
+        // Forget motion, including pinch, but retain calibrated neutral.
+        state.steering.read([], 1, performance.now())
+        onData(null)
         stale = true
       }
 
@@ -291,17 +309,25 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
         const detected = performance.now()
         const duration = detected - sentAt
         globalThis.FloviatePerf?.tracking?.(duration, worker ? 'worker' : 'direct')
-        // A slow detector gets a render frame to breathe. Never steer from
-        // a late response after the hand has already left the preview.
-        nextTime = detected + clamp(58 - duration, 16, 58)
-        if (document.hidden || (worker && started && duration > 350)) {
+        // At 60 Hz, 24 fps camera updates arrive two or three display ticks
+        // apart. Allow either. Keep a render break on the UI thread.
+        nextTime = worker ? sentAt+32 : detected+clamp(58-duration,16,58)
+        if (document.hidden || width!==video.videoWidth || height!==video.videoHeight) {
           clearPose()
-          if (!document.hidden && ++late >= 3) useDirect()
           return
         }
-        late = 0
+        if (duration > maxAge()) {
+          clearPose()
+          timely = 0
+          if (worker && ++late >= 3) useDirect()
+          return
+        }
+        // Repeated slow/fast pairs otherwise leave every usable frame
+        // stuck in the one-sample reacquisition guard.
+        if (late && ++timely >= 3) late = 0
+        lastFrame = detected
         stale = false
-        const pose = state.steering.read(landmarks, aspect, detected)
+        const pose = state.steering.read(landmarks, width/height, detected)
         if (!started) {
           clearTimeout(timeout)
           started = true
@@ -335,6 +361,13 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
         try {
           frame = typeof VideoFrame === 'function' ? new VideoFrame(video, {timestamp:Math.round(sentAt * 1000)}) : await createImageBitmap(video)
           if (target !== worker) return
+          // Use the displayed video directly if a transferred frame would
+          // need rotation, mirroring or scaling to match the preview.
+          const w=frame.displayWidth??frame.width, h=frame.displayHeight??frame.height
+          if(frame.rotation || frame.flip || (w && h && (w!==width || h!==height))){
+            useDirect()
+            return
+          }
           target.postMessage({frame, time:sentAt}, [frame])
           frame = null // ownership transferred
         } catch {
@@ -352,13 +385,15 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
           lastFrame = now
           return
         }
+        if (started && now - lastFrame > maxAge()) clearPose()
         // Backpressure extends through capture, transfer and inference.
         // Newer camera frames replace older ones rather than forming a queue.
         if (!waiting && now >= nextTime && video.readyState >= 2 &&
             video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
           lastMediaTime = video.currentTime
           sentAt = lastFrame = now
-          aspect = video.videoWidth / video.videoHeight
+          width = video.videoWidth
+          height = video.videoHeight
           if (worker) {
             waiting = true
             watchdog = setTimeout(useDirect, started ? 2500 : 6000)
@@ -374,7 +409,6 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
             receive(result.landmarks)
           }
         } else if (now - lastFrame > 7500) lost()
-        else if (now - lastFrame > 350 && started) clearPose()
       }
 
       if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' ||

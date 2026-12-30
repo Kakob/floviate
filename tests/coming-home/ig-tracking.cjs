@@ -46,9 +46,9 @@ function rig(aspect = 4/3, options) {
     start: () => startHands(video, p => {pose=p}, undefined, control.signal, e => {error=e}, options, options?.solo),
     stop: () => control.abort(), context, mediaDevices, recalibrate, stream, video, window, track,
     advance(ms){now+=ms},
-    frame(hands) {
-      now += 100
-      video.currentTime += .1
+    frame(hands,ms=100) {
+      now += ms
+      video.currentTime += ms/1000
       landmarks = hands
       assert.ok(next, 'expected tracking loop')
       next()
@@ -286,6 +286,75 @@ async function rightThumb(aspect) {
   r.checkReleased()
 }
 
+async function wristControl(aspect,side) {
+  const r=rig(aspect,{count:1,solo:true})
+  const sample=(options,ms=60)=>r.frame([hand(aspect,side,options)],ms)
+  const stretched=y=>{
+    const points=hand(aspect,side)
+    Object.assign(points[0],{y,z:-.14/aspect})
+    return r.frame([points],60)
+  }
+  const pending=r.start()
+  await flush()
+  assert.equal(stretched(.90),null,'do not draw an elongated palm during setup')
+  await pending
+  assert.equal(r.recalibrate(),false)
+  sample()
+  assert.ok(r.recalibrate())
+  for(const y of [.715,.90,1.001]){
+    assert.equal(stretched(y),null,'reject a stretched wrist, even inside the image')
+    assert.equal(r.recalibrate(),false)
+    zero(sample({near:'wrist'}).y,'recover at neutral after a bad wrist')
+    zero(sample().y,'a rejected wrist cannot change neutral')
+  }
+  assert.equal(sample({dy:.325}),null,'reject an offscreen wrist on a normally proportioned palm')
+  sample()
+  // A bank shortens the projected width even on a healthy palm.
+  const turned=hand(aspect,side)
+  const axis=turned[0].x
+  for(const p of turned){
+    p.z=(p.x-axis)*Math.sin(1)
+    p.x=axis+(p.x-axis)*Math.cos(1)
+  }
+  const steer=r.frame([turned],60)
+  assert.ok(Math.abs(steer.x)>.5,'intentional 3D roll responds in the first 60 ms')
+  assert.ok(sample({near:'wrist'}).y>.5,'wrist toward camera still climbs promptly')
+  for(let i=0;i<12;i++)sample()
+  assert.ok(sample({near:'tips'}).y<-.25,'fingertips toward camera still dive')
+  r.stop()
+  r.checkReleased()
+}
+
+function preview() {
+  const js=readFileSync(resolve(__dirname,'../../web/public/coming-home/flight/rig.js'),'utf8')
+    .replace(/^import .*$/gm,'').replace(/^export /gm,'')
+  const arcs=[],labels=[]
+  const ctx={
+    clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},
+    arc(x,y,r){arcs.push({x,y,r})},fillText(text,x,y){labels.push({text,x,y})}
+  }
+  const elements={
+    cameraFeed:{videoWidth:360,videoHeight:480,addEventListener(){}},
+    viewer:{style:{},parentElement:{clientWidth:160,clientHeight:120}},
+    bones:{getContext:()=>ctx}
+  }
+  const {draw,fit,settings}=vm.runInNewContext(js+'\n;({draw,fit,settings})',{
+    document:{getElementById:id=>elements[id]},window:{addEventListener(){}}
+  })
+  fit()
+  assert.deepEqual(elements.viewer.style,{width:'90px',height:'120px'})
+  const points=hand(3/4,'right')
+  const frame={hands:[{points,side:'right'}]}
+  draw(frame)
+  assert.equal(arcs.length,21,'one marker at each joint, no extra wrist badge')
+  assert.equal(labels.length,0)
+  assert.equal(Math.max(...arcs.map(a=>a.y)),points[0].y*elements.bones.height)
+  settings.count=2
+  draw(frame)
+  assert.equal(labels[0].text,'R')
+  assert.ok(labels[0].y<points[0].y*elements.bones.height)
+}
+
 async function workerRuntime() {
   const results=[]
   let disposal=0
@@ -355,20 +424,28 @@ async function background() {
   await flush()
   assert.equal(r.messages[0].solo,true)
   r.reply({ready:true})
-  r.frame();r.frame();r.frame()
+  r.frame();r.frame(undefined,50);r.frame(undefined,50)
   assert.equal(r.messages.length,2,'one capture in flight at a time')
   assert.equal(settled,false,'wait for a real inference')
   r.reply({landmarks:rest})
   await pending
   assert.ok(r.recalibrate())
-  assert.deepEqual(r.metrics,[{ms:200,mode:'worker'}])
+  assert.deepEqual(r.metrics,[{ms:100,mode:'worker'}])
   r.frame();r.advance(400);r.frame()
   assert.equal(r.pose,null,'stalled worker releases the controls')
   r.reply({landmarks:rest})
   assert.equal(r.pose,null,'ignore late landmarks')
   r.frame()
-  r.reply({landmarks:rest})
+  r.reply({landmarks:[hand(aspect,'right',{near:'thumb'})]})
   assert.ok(r.pose.complete)
+  zero(r.pose.x,'the first frame after a stall must start level')
+  // New camera frames can land two or three 60 Hz display ticks apart.
+  for(const ms of [50,1000/30,50,1000/30]){
+    const count=r.messages.length
+    r.frame(undefined,ms)
+    assert.equal(r.messages.length,count+1,'a ready worker takes the next camera frame')
+    r.reply({landmarks:rest})
+  }
   r.frame()
   r.reply({failed:true})
   r.fail()
@@ -380,6 +457,46 @@ async function background() {
   assert.ok(r.pose.complete,'ignore a late message after fallback')
   r.release()
   r.checkReleased()
+
+  const initial=make()
+  const startingWorker=initial.start()
+  await flush()
+  initial.reply({ready:true})
+  initial.frame()
+  initial.advance(3500)
+  initial.reply({landmarks:rest})
+  assert.equal(initial.recalibrate(),false,'never calibrate from a delayed first frame')
+  initial.frame()
+  initial.reply({landmarks:rest})
+  await startingWorker
+  assert.ok(initial.recalibrate())
+  initial.frame()
+  initial.video.videoWidth=360
+  initial.reply({landmarks:rest})
+  assert.equal(initial.pose,null,'discard an old landscape result after camera rotation')
+  initial.frame()
+  initial.reply({landmarks:[hand(3/4,'right')]})
+  assert.ok(initial.pose.complete)
+  initial.release()
+  initial.checkReleased(0)
+
+  const rotated=make()
+  let disposedFrame=false
+  rotated.context.VideoFrame=class {
+    displayWidth=480
+    displayHeight=640
+    close(){disposedFrame=true}
+  }
+  const rotateSetup=rotated.start()
+  await flush()
+  rotated.reply({ready:true})
+  rotated.frame()
+  await flush()
+  assert.ok(disposedFrame && rotated.terminated(),'do not send mismatched frames to the worker')
+  assert.ok(rotated.frame(rest).complete)
+  await rotateSetup
+  rotated.release()
+  rotated.checkReleased()
 
   const slow=make()
   const initialized=slow.start()
@@ -398,6 +515,33 @@ async function background() {
   assert.ok(slow.frame(rest).complete)
   slow.release()
   slow.checkReleased()
+
+  const uneven=make()
+  const first=uneven.start()
+  await flush()
+  uneven.reply({ready:true})
+  uneven.frame()
+  uneven.reply({landmarks:rest})
+  await first
+  assert.ok(uneven.recalibrate())
+  const turn=[hand(aspect,'right',{near:'pinky'})]
+  for(let i=0;i<3;i++){
+    uneven.frame(undefined,34)
+    uneven.advance(150)
+    uneven.reply({landmarks:turn})
+    assert.ok(uneven.pose.x>.3,'a valid response survives the next display tick')
+  }
+  for(const ms of [170,150,170,150,170]){
+    uneven.frame(undefined,34)
+    uneven.advance(ms)
+    uneven.reply({landmarks:turn})
+  }
+  await flush()
+  assert.ok(uneven.terminated(),'alternating delays must not keep steering stuck at neutral')
+  zero(uneven.frame(turn).x,'direct recovery starts level')
+  assert.ok(uneven.frame(turn).x>.5,'resume steering without recalibration')
+  uneven.release()
+  uneven.checkReleased()
 
   const blocked=make()
   const setup=blocked.start()
@@ -443,6 +587,8 @@ async function background() {
 }
 
 async function main() {
+  preview()
+  for(const aspect of [3/4,4/3,16/9])for(const side of ['left','right'])await wristControl(aspect,side)
   await workerRuntime()
   await background()
   await rightThumb(16/9)
@@ -473,6 +619,6 @@ async function main() {
   grant(late.stream)
   await flush()
   late.checkReleased(0)
-  console.log('Worker dispatch, fallback, cancellation, right-thumb clipping, dual steering, depth, boosts, tracking loss and camera lifecycle passed.')
+  console.log('Wrist proportions, steering response, rotation, worker timing and fallback, thumb clipping, dual steering, boosts and camera lifecycle passed.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
