@@ -73,11 +73,22 @@ for(const [index,direction,leftFinger,rightFinger] of [
 }
 assert.match(cueFor(3,1)[2],/left edge/i)
 assert.match(cueFor(4,1)[2],/right edge/i)
+for(const side of ['left','right'])for(const [index,original] of cues.entries()){
+  const personal=cueFor(index,1,side,true)
+  assert.equal(personal[1],original[1],'personal captions follow the general guide')
+  assert.equal(personal[4],original[4],'personal steering preserves goals')
+  assert.doesNotMatch(personal[2],/wrist|finger|edge|thumb|pinky/i)
+  assert.equal(cueFor(index,0,side,true),original,'touch ignores a prior camera profile')
+  assert.equal(cueFor(index,2,side,true),original,'two-hand flight ignores one-hand training')
+  const move={3:'left turn',4:'right turn',5:'climb',6:'dive',9:'left turn',10:'right turn'}[index]
+  if(move)assert.ok(personal[2].includes(move))
+}
 // Simulate a cached page predating both tracking indicators.
 delete dom.trackingHint
 click('help')
 assert.match(dom.body.innerHTML,/Either hand steers both wings/)
 assert.match(dom.body.innerHTML,/Center to change hands/)
+assert.match(dom.body.innerHTML,/teach Floviate/)
 click('ok')
 assert.equal(get().mode,'start')
 click('useTouch')
@@ -146,6 +157,35 @@ sandbox.settings.side='right'
 available()
 assert.equal(dom.guide.src,'golden-rings.mp3')
 assert.match(dom.cue.textContent,/Thumb.*left/,'recalibration updates the same cue for the other hand')
+// The same ring can continue under a different steering profile. Audio is
+// unlocked on the start gesture, then checked again at takeoff.
+const pausedAt=get().elapsed
+click('recenter')
+sandbox.settings.personal=true
+click('start')
+assert.equal(dom.guide.src,'internal-gymnastics.mp3')
+assert.ok(dom.guide.paused)
+available()
+assert.equal(dom.guide.src,'internal-gymnastics.mp3')
+assert.equal(dom.words.textContent,cues[3][1])
+assert.match(dom.cue.textContent,/Use your left turn/)
+assert.equal(get().elapsed,pausedAt)
+click('pauseBtn');click('learn')
+assert.match(dom.body.innerHTML,/taught Floviate/)
+assert.doesNotMatch(dom.body.innerHTML,/edge of your palm/)
+click('ok');click('resume')
+click('start')
+assert.equal(dom.guide.src,'internal-gymnastics.mp3')
+sandbox.settings.personal=false
+available()
+assert.equal(dom.guide.src,'golden-rings.mp3','launch honors a different profile after preparation')
+assert.match(dom.cue.textContent,/Thumb.*left/)
+assert.equal(get().elapsed,pausedAt)
+click('recenter');click('start')
+sandbox.settings.personal=true
+available()
+assert.equal(dom.guide.src,'internal-gymnastics.mp3')
+assert.match(dom.cue.textContent,/Use your left turn/)
 sandbox.document.hidden=true
 onhide()
 assert.ok(!cameraOpen&&dom.guide.paused)
@@ -153,6 +193,8 @@ sandbox.document.hidden=false
 click('swap')
 assert.equal(get().camera,false)
 assert.equal(dom.cue.textContent,cues[3][3])
+assert.equal(dom.guide.src,'internal-gymnastics.mp3')
+sandbox.settings.personal=false
 click('pauseBtn');click('next')
 assert.equal(get().elapsed,60)
 assert.equal(dom.guide.currentTime,60)

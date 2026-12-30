@@ -80,8 +80,45 @@ function measure(hand, aspect, history, neutral, oneHand) {
   const pinkyDepth=Math.atan2(.35*lateral(19,15)+.65*lateral(20,16),size)
   const thumbDepth=Math.atan2(.35*lateral(3,5)+.65*lateral(4,5),size)
   const edgeHint=guideBack(points,prev?.edgeHint)
+  // Describe a pose without absolute screen position, handedness or scale.
+  // Include in-plane wrist lean and finger bends as well as depth tilt.
+  const shape=oneHand ? [roll,pitch,.8*pinkyDepth,.8*thumbDepth,
+    .8*Math.atan2(points[9].x-points[0].x,up),
+    .55*Math.atan2(z(8)-z(12),size),.55*Math.atan2(z(12)-z(16),size)] : null
+  const core=Math.min(quality(5),quality(9),quality(12),quality(13),quality(16),quality(17))
+  const index=quality(8)
+  const clear=Math.min(index,core,edgeWeight)>.4 && points.every(p=>!p.missing && margin(p)>=0)
   return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size,proportion,
-    pinkyDepth,thumbDepth,pinky,thumb}
+    pinkyDepth,thumbDepth,pinky,thumb,shape,clear,index,core}
+}
+
+// Store four unit directions and their comfortable ranges. A gesture can
+// point anywhere in pose space, including opposite the default controls.
+const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0)
+export function learnGesture(delta,examples,index){
+  const range=Math.hypot(...delta)
+  if(!Number.isFinite(range)||range<.10)return {tooSmall:true}
+  const direction=delta.map(x=>x/range)
+  const conflict=examples.findIndex((g,i)=>i!==index&&g&&dot(g.direction,direction)>.82)
+  if(conflict!==-1)return {conflict}
+  return {gesture:{direction,range}}
+}
+
+function personalSteer(motion,examples,sensitivity){
+  const size=Math.hypot(...motion)
+  const dead=.04/Math.sqrt(sensitivity)
+  if(size<=dead)return [0,0]
+  const alignment=examples.map(g=>dot(motion,g.direction)/size)
+  const best=Math.max(...alignment)
+  if(best<=.30)return [0,0]
+  // Blend between nearby directions for diagonals. A held example should
+  // fully control its own axis, even when two demonstrations share a tilt.
+  const levels=alignment.map((a,i)=>{
+    const weight=clamp(1-(best-a)/.42,0,1)**4
+    const amount=(size-dead)*sensitivity/(examples[i].range-dead)
+    return weight*clamp(a*amount,0,1)*clamp((best-.30)/.38,0,1)
+  })
+  return [levels[1]-levels[0],levels[2]-levels[3]]
 }
 
 // Calibrate the edges independently. A clipped thumb cannot cancel an
@@ -111,6 +148,7 @@ function steering(options) {
   return {
     center(frames=[],lock=true) {
       if (!last?.complete || last.pinch || performance.now()-lastTime>420) return false
+      if(!dual()&&options.profile && (!last.hands[0].clear || frames.some(f=>!f[0]?.clear)))return false
       neutral={}
       for (const h of last.hands) {
         // Median of the steady calibration window limits single-frame jitter.
@@ -122,6 +160,10 @@ function steering(options) {
         }
         neutral[h.side]={roll:median('roll'),pitch:median('pitch'),proportion:median('proportion'),
           edge:reliable('edge','edgeWeight'),pinkyDepth:reliable('pinkyDepth','pinky'),thumbDepth:reliable('thumbDepth','thumb')}
+        if(h.shape){
+          const samples=window.length?window:[h]
+          neutral[h.side].shape=h.shape.map((_,i)=>samples.map(s=>s.shape[i]).sort((a,b)=>a-b)[Math.floor(samples.length/2)])
+        }
         h.x=h.y=0
       }
       last.x=last.y=0
@@ -166,7 +208,20 @@ function steering(options) {
           if(baseline.edge!==undefined)offset+=.32*h.edgeWeight*(h.edge-baseline.edge-roll)
         }
         const gain=h.edgeHint?sensitivity*.85:sensitivity
-        const x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
+        let x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
+        if(!dual() && baseline.shape){
+          h.motion=h.shape.map((v,i)=>v-baseline.shape[i])
+          // A clipped digit or the reserved boost pinch must not look
+          // like a demonstration made by bending that finger.
+          h.motion[2]*=h.pinky
+          h.motion[3]*=h.pinch?0:h.thumb
+          h.motion[5]*=h.pinch?0:h.index
+          if(options.profile?.side===h.side){
+            const custom=personalSteer(h.motion,options.profile.examples,sensitivity)
+            x=custom[0]*h.core
+            y=custom[1]*h.core
+          }
+        }
         h.x=guard ? prev?.x||0 : prev ? smooth(prev.x,x,dt) : x
         h.y=guard ? prev?.y||0 : prev ? smooth(prev.y,y,dt) : y
         h.boost=Number(h.pinch)
