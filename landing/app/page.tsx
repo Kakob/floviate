@@ -4,8 +4,8 @@ import {ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Circle
 import waves from "./waves.json";
 
 const app = "https://app.floviate.com/";
-const current = "0.3.0";
-const releases = [current, "0.2.0"];
+const current = "0.4.0";
+const releases = [current, "0.3.0", "0.2.0"];
 const samples = [
   {src:"way-home", name:"The way home", text:"Picture the last stretch of the way home. There’s a light on up ahead. Even at this distance you know which window it is. Someone’s in the kitchen."},
   {src:"breath", name:"One easy breath", text:"See if you can catch a breath that’s already on its way in. Let the air slip away, like water running back down the sand."},
@@ -58,7 +58,8 @@ function Sample(){
 const steps=[
   {title:"Choose a feeling",icon:Heart,art:"lake",text:<>Which feeling would you like a little more of today? Pick <b>Relief</b>, <b>Joy</b> or <b>Belonging</b>.</>,link:app,label:"Choose a feeling"},
   {title:"Set the pace",icon:SlidersHorizontal,art:"snow",text:<>Choose <b>3, 5 or 10 minutes</b> and tap <b>Begin meditation</b>. Want to change the story, background or pauses? Tap <b>Customize this session</b>.</>,link:app+"#guide",label:"See the quick guide"},
-  {title:"Record a whole session",icon:Mic,art:"home",text:<>Tap <b>Record my voice</b> and preview the script. Tap <b>Record full session</b> and allow the microphone. Read along or speak freely. Listen back, then save in your browser or download the audio.</>,link:app+"#record",label:"Open the recorder"}
+  {title:"Record a whole session",icon:Mic,art:"home",text:<>Tap <b>Record my voice</b> and preview the script. Tap <b>Record full session</b> and allow the microphone. Read along or speak freely. Listen back, then save in your browser or download the audio.</>,link:app+"#record",label:"Open the recorder"},
+  {title:"Build a conversation",icon:MessageCircle,art:"lake",text:<>Record one line and tap a prerecorded AI reply to try it. Choose <b>Use this exchange</b>, then add another or listen to the mix. You can try replies before recording, too.</>,link:app+"#conversation",label:"Open the conversation builder"}
 ];
 function Guide(){
   const [step,pick]=useState(0)
@@ -120,7 +121,7 @@ export default function Home(){
       <div className="heroBody">
         <div className="intro">
           <h1>Meditation,<br/><em>in your voice.</em></h1>
-          <p>Choose a feeling and a few minutes. Listen to a guided story or record the whole meditation in your own voice.</p>
+          <p>Choose a guided story, record your own meditation or build a conversation with prerecorded AI voices.</p>
           <div className="actions">
             <a href={app} className="button primary"><Play size={16} fill="currentColor"/>Start a session</a>
             <a href={app+"#record"} className="button secondary"><Mic size={19}/>Record my voice</a>
@@ -134,11 +135,11 @@ export default function Home(){
     <section id="whats-new" className="release block">
       <div><div className="label">What’s new</div><h2>Coming Home</h2>
       <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div></div>
-      <div><h3>Your voice from beginning to end.</h3>
-      <p>Choose a feeling and a length, then <a href={app+"#record"}>record your own version</a>. Follow the timed script, speak freely or choose an audio file. You can still add a short closing note.</p>
-      <h3>A voice to answer yours.</h3>
-      <p>After recording, try <b>End with a companion reply</b>. Floviate picks a prerecorded AI line for your feeling and pace. Type your closing words to match a keyword, or let a compatible on-device model listen to the ending if one is already installed.</p>
-      <p>Your recordings stay in this browser. Downloads include your voice, so check them before sharing.</p>
+      <div><h3>What would you love to hear?</h3>
+      <p><a href={app+"#conversation"}>Build a conversation</a> for Relief, Joy or Belonging. Record your side, then try different replies. Tap June, Alex and Wren to compare voices. Each line is prerecorded, so you can listen as often as you like.</p>
+      <p>Pair up to eight recordings with replies. Give yourself time between voices and choose a background, or place the exchange inside your current meditation.</p>
+      <h3>Keep your conversation.</h3>
+      <p>Save an editable copy in this browser or download the audio, including your voice. Only the download keeps the full mix with a guided session.</p>
       <a className="textlink" href="#feedback">Give feedback on v{current} <ArrowRight size={18}/></a></div>
     </section>
     <Feedback/>

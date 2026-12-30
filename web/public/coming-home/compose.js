@@ -309,7 +309,7 @@ function setupCompose(){
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeCompose()
   }
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&picking&&!$('welcome').open&&!dialog.open&&!panel.open&&!shelf.open){
+    if(e.key==='Escape'&&picking&&!$('conversation')?.open&&!$('welcome').open&&!dialog.open&&!panel.open&&!shelf.open){
       e.preventDefault();e.stopImmediatePropagation();finishChoosing()
     }
   },true)

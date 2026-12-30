@@ -13,9 +13,9 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 npm run dev
 ```
 
-## Release 0.3.0
+## Release 0.4.0
 
-Update the current version and allowed versions in app/page.tsx and app/api/feedback/route.ts together with the player's version links. Keep old versions in both allowed lists for previously opened players. Rebuild and publish both Sites separately. Compare the published player directory against web/public/coming-home after each release. Check the new feedback link, the quick guide and the #record shortcut on a phone.
+Update the current version and allowed versions in app/page.tsx and app/api/feedback/route.ts together with the player's version links. Keep old versions in both allowed lists for previously opened players. Rebuild and publish both Sites separately. Compare the published player directory against web/public/coming-home after each release. Check the new feedback link, the quick guide and the #conversation and #record shortcuts on a phone.
 
 The landing page previews use existing narration and ambiance from the player. Waveform heights are derived from the three 24-second clips. Voice recordings from listeners stay in their browser. They are included in exported session audio.
 
