@@ -1,0 +1,66 @@
+name: Floviate CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main, feature/floviate-ci-cd]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: floviate-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  checks:
+    name: Verify ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [landing, player, web]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.x'
+          package-manager-cache: false
+      - name: Type-check and build the landing site with a local database binding
+        if: matrix.target == 'landing'
+        working-directory: landing
+        run: |
+          set -euo pipefail
+          mkdir -p .openai
+          printf '%s\n' '{"d1":"DB","r2":null}' > .openai/hosting.json
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/tsc --noEmit
+          npm run build
+          test -s dist/server/index.js
+          for asset in at-the-table.webp body-mandala.webp flight-sky.webp way-home.mp3 breath.mp3 place.mp3; do
+            cmp "public/$asset" "dist/client/$asset"
+          done
+      - name: Verify Flight bundle and standalone player
+        if: matrix.target == 'player'
+        run: |
+          set -euo pipefail
+          node scripts/build-flight.cjs --check
+          for suite in controls playback compose live-edit stories replay placement fades short companion durations conversation-library device-speech speech-timeline ig-chime ig-notes ig-rings ig-session ig-tracking; do
+            node "tests/coming-home/$suite.cjs"
+          done
+      - name: Test and build the web project
+        if: matrix.target == 'web'
+        working-directory: web
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
