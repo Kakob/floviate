@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070812">
 <title>I Got It · Coming Home — Floviate</title>
+<script src="performance.js?v=29" data-practice="home" defer></script>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="home.css">
 <link rel="stylesheet" href="visits.css">
@@ -15,11 +16,11 @@
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="narrate.css">
-<script src="light.js" defer></script>
+<script src="light.js?v=29" defer></script>
 <script src="moments.js" defer></script>
 <script src="note.js" defer></script>
-<script src="visits.js" defer></script>
-<script src="piece-engine.js" defer></script>
+<script src="visits.js?v=29" defer></script>
+<script src="piece-engine.js?v=29" defer></script>
 <script src="guide.js" defer></script>
 <script src="talk.js" defer></script>
 <script src="door.js" defer></script>
@@ -29,8 +30,9 @@
 <script src="cadence.js" defer></script>
 <script src="placement.js" defer></script>
 <script src="sequence.js" defer></script>
-<script src="durations.js" defer></script>
-<script src="player.js" defer></script>
+<script src="intro-audio.js?v=29" defer></script>
+<script src="durations.js?v=29" defer></script>
+<script src="player.js?v=29" defer></script>
 <script src="now.js" defer></script>
 <script src="blend.js" defer></script>
 <script src="compose.js" defer></script>
@@ -39,14 +41,15 @@
 <script src="companion.js" defer></script>
 <script src="narrate.js" defer></script>
 <link rel="stylesheet" href="conversation.css">
-<link rel="stylesheet" href="practices.css">
+<link rel="stylesheet" href="practices.css?v=mandala">
 <script src="conversation-library.js" defer></script>
 <script src="conversation-audio.js" defer></script>
 <script src="device-speech.js" defer></script>
 <script src="speech-timeline.js" defer></script>
 <script src="conversation.js" defer></script>
 <script src="welcome.js" defer></script>
-<script src="builder.js" defer></script>
+<script src="builder.js?v=29" defer></script>
+<link rel="stylesheet" href="performance.css?v=29">
 </head>
 <body class="simple">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -94,7 +97,8 @@
   <div class="brand"><img width="39" height="36" src="mark.svg" alt="">Floviate</div>
   <nav id="practices" aria-label="Meditations">
     <span aria-current="page">I Got It</span>
-    <a href="flight/index.html"><img src="flight/crest.svg" alt="" width="31" height="16">Flight meditation</a>
+    <a href="mandala/?v=29" aria-label="Body Mandala"><img src="mandala/mark.svg" width="23" height="23" alt="">Mandala</a>
+    <a href="flight/" aria-label="Flight meditation"><img src="flight/crest.svg" alt="" width="31" height="16">Flight</a>
   </nav>
   <div class="actions">
   <button id="shelf" class="pill" aria-label="My favorites" aria-haspopup="dialog"><svg><use href="#heart"/></svg><span>My favorites</span></button>
@@ -177,6 +181,7 @@
   <button class="pill" id="hearMessage" hidden><svg aria-hidden="true"><use href="#ear"/></svg>Hear my message <span></span></button>
   <button class="pill" id="toIntro">Back to simple sessions</button>
   <nav class="playerLinks" aria-label="Help and updates">
+    <button type="button" data-performance aria-haspopup="dialog" hidden>Performance</button>
     <button id="openGuide" aria-haspopup="dialog">Quick guide</button>
     <a href="https://floviate.com/#whats-new">v0.5.0 · What’s new</a>
     <a href="https://floviate.com/?v=0.5.0#feedback">Feedback</a>
@@ -262,7 +267,11 @@
       <span class="guideIcon"><svg aria-hidden="true"><use href="#talk"/></svg></span>
       <span><strong>Build a conversation</strong><small>Record your side, write or choose a reply and hear them together.</small></span>
     </button>
-    <a href="flight/index.html" class="guideChoice" id="learnWings">
+    <a href="mandala/?v=29" class="guideChoice" id="learnMandala">
+      <span class="guideIcon"><img src="mandala/mark.svg" width="30" height="30" alt=""></span>
+      <span><strong>Body Mandala</strong><small>Follow points of light through a practice for your goal.</small></span>
+    </a>
+    <a href="flight/" class="guideChoice" id="learnWings">
       <span class="guideIcon"><img src="flight/crest.svg" width="33" height="17" alt=""></span>
       <span><strong>Flight meditation</strong><small>Steer through golden rings with one hand. 3 minutes.</small></span>
     </a>

@@ -351,19 +351,19 @@ const glow=sprite('#ffce60'),ice=sprite('#b5f8ff')
 class World{
  constructor(canvas){
   this.c=canvas.getContext('2d',{alpha:false});this.canvas=canvas
-  this.glimmer=[];this.track=0;this.clock=0;this.splash=0
+  this.detail=0;this.glimmer=[];this.track=0;this.clock=0;this.splash=0
   this.resize()
  }
  resize(){
   this.w=this.canvas.clientWidth;this.h=this.canvas.clientHeight
-  this.res=min(this.budget||2,devicePixelRatio||1,Math.sqrt(1670000/(this.w*this.h)))
+  this.res=min(this.budget||2,devicePixelRatio||1,Math.sqrt([1670000,1200000,720000,435000,235000][this.detail||0]/(this.w*this.h)))
   this.canvas.width=Math.round(this.w*this.res);this.canvas.height=Math.round(this.h*this.res)
   this.c.setTransform(this.res,0,0,this.res,0,0)
  }
  flash(soft=false){
   if(soft&&reduced)return
   this.splash=soft?.26:1
-  for(let i=0;i<(soft?23:45);i++){
+  for(let i=0;i<(this.detail>=2?10:soft?23:45);i++){
    let a=hash(this.clock+i)*tau
    this.glimmer.push({vx:cos(a),vy:sin(a),t:hash(i+1)*.26,v:hash(i+8)*.48+.18})
   }
@@ -398,7 +398,7 @@ class World{
     const ty=clamp(h*(.437+.048*pitch+.039*my)-bh*.466+bob*.34,h-bh-abs(bank)*.047*w,-abs(bank)*.047*w)
     c.drawImage(sky,tx,ty,bw,bh)
   }
-  this.birds(t,l)
+  if(this.detail<3)this.birds(t,l)
   if(home>.005&&isPortrait){
    // Bring the flanking ruins into view in the narrow portrait crop.
    c.save();c.globalAlpha=home*.92
@@ -410,11 +410,11 @@ class World{
   if(l>.005){
    this.drawPath(l)
    this.islands(l)
-   this.motes(l,t)
+   if(this.detail<4)this.motes(l,t)
    this.practiceRing(p.ring,l)
   }
   c.restore()
-  this.dust(t,home,boost)
+  if(this.detail<4)this.dust(t,home,boost)
   if(!p.free&&l>.5&&p.results.length<gates.length)this.beacon()
   this.splash=max(0,this.splash-dt*1.65)
   if(this.splash>0){c.fillStyle='rgba(255,227,156,'+this.splash*.26+')';c.fillRect(0,0,w,h)}
@@ -425,7 +425,7 @@ class World{
     this.halo(xx,yy,span*.28,false)
     c.restore()
   }
-  this.trails(xx,yy,span,bank,boost,t,home)
+  if(this.detail<3)this.trails(xx,yy,span,bank,boost,t,home)
   drawFlyer(c,xx,yy,span,t,bank+.036*sin(t*.89)*home,pitch,boost,p.wings)
   for(let g of this.glimmer){
     g.t+=dt;let d=(.12+g.t*g.v)*min(w,h)
@@ -433,7 +433,7 @@ class World{
     let s=12*(1-g.t)
     if(s>0){c.drawImage(glow,x-s,y-s,s*2,s*2);c.fillStyle='#fff4c9';c.beginPath();c.arc(x,y,s*.16,0,tau);c.fill()}
   }
-  this.glimmer=this.glimmer.filter(g=>g.t<1)
+  if(this.glimmer.length)this.glimmer=this.glimmer.filter(g=>g.t<1)
  }
  project(x,y,z){
   const dz=z-this.p.z,d=12+dz
@@ -454,7 +454,7 @@ class World{
  dust(t,home,boost){
   const c=this.c,w=this.w,h=this.h
   c.save()
-  for(let i=0;i<(reduced?22:96);i++){
+  for(let i=0;i<(reduced?12:[96,66,32,12][this.detail||0]);i++){
    let a=hash(i)*tau,f=frac(hash(i+13)+t*(.025+hash(i+9)*.043)),r=.13+.63*f
    let x=w*(.5+r*cos(a)),y=h*(.44+r*sin(a))-18*sin(t+i)
    let s=(.5+hash(i+7)*1.45)*(.6+f)
@@ -467,7 +467,7 @@ class World{
  islands(l){
   const c=this.c,p=this.p,w=this.w,h=this.h
   let start=Math.floor(p.z/32)
-  for(let n=start+10;n>=start;n--){
+  for(let n=start+(this.detail>=4?5:10);n>=start;n--){
    const side=n%2?1:-1,sz=22+hash(n+5)*36,z=32*n+9
 
    let x=side*(30+hash(n+8)*45+sz*.4)
@@ -476,6 +476,7 @@ class World{
    let dz=z-p.z;if(dz<=-6)continue
    let [u,v,k]=this.project(x,y,z),a=k*sz
    if(u<-a||u>w+a||v<-a||v>h+a)continue
+   if(this.detail>=4 && Math.hypot(x-p.x,y-p.y)<.27*sz)continue
    const im=pics[1+Math.floor(hash(n+23)*4)]
    if(!im.naturalWidth)continue
    c.save()
@@ -489,7 +490,7 @@ class World{
   if(reduced)return
   const c=this.c,p=this.p
   c.save();c.lineCap='round'
-  for(let i=0;i<153;i++){
+  for(let i=0;i<[153,104,50,18][this.detail||0];i++){
    const z=Math.floor((p.z+10)/102-hash(i))*102+hash(i)*102+92
    const x=hash(i+122)*128-64+sin(t+i),y=hash(i+555)*80+80
    let [u,v,k]=this.project(x+(p.free?p.x*.87:0),y+(p.free?(p.y-120)*.89:0),z)
@@ -636,7 +637,7 @@ class World{
 return {World}
 })();
 lib.hands=(()=>{
-// Camera steering for the flight simulator. No frames or landmarks leave this page.
+// Camera steering for the flight simulator. No frames or landmarks leave this device.
 // All model and runtime assets are same-origin and lazy-loaded after permission.
 const assets = new URL('./hand/', document.baseURI)
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max))
@@ -780,7 +781,7 @@ function recalibrate(frames) {
 
 // The SDK loads a global wasm factory. Serialize graph creation if the camera
 // is toggled off and on while the previous local model is still being prepared.
-function createTracker(signal, solo) {
+function createTracker(signal, solo, canvas) {
   const startup = creating.then(async () => {
     if (signal.aborted) throw cancelError()
     const { FilesetResolver, HandLandmarker } = await import('./hand/vision.js')
@@ -790,6 +791,7 @@ function createTracker(signal, solo) {
     const modelAssetBuffer = new Uint8Array(await response.arrayBuffer())
     if (signal.aborted) throw cancelError()
     const tracker = await HandLandmarker.createFromOptions(files, {
+      ...(canvas ? {canvas} : {}),
       baseOptions: { modelAssetBuffer, delegate: 'CPU' },
       runningMode: 'VIDEO',
       numHands: solo ? 1 : 2,
@@ -829,17 +831,23 @@ async function startHands(video, onData, onStatus = () => {}, signal, onError = 
   const lifetime = new AbortController()
   const state = { steering: steering(options), stop }
   current = state
-  let stream, tracker, raf, timeout, started = false, rejectStopped
+  let stream, tracker, worker, watchdog, raf, timeout, started = false, rejectStopped
   const interruption = new Promise((_, reject) => { rejectStopped = reject })
   const stopped = () => lifetime.signal.aborted
   const stopTracks = media => media?.getTracks().forEach(track => track.stop())
 
+  function closeWorker() {
+    clearTimeout(watchdog)
+    worker?.terminate()
+    worker = null
+  }
   function stop(error = cancelError()) {
     if (stopped()) return
     lifetime.abort()
     signal?.removeEventListener('abort', cancel)
     window.removeEventListener('pagehide', closePage)
     clearTimeout(timeout)
+    closeWorker()
     cancelAnimationFrame(raf)
     if (current === state) current = null
     stream?.getVideoTracks()[0]?.removeEventListener('ended', lost)
@@ -905,29 +913,96 @@ async function startHands(video, onData, onStatus = () => {}, signal, onError = 
       throw Error('Camera could not play. Retry in Safari or Chrome.')
     }
     if (stopped()) throw cancelError()
-    try {
-      const result = await createTracker(lifetime.signal,solo)
-      if (stopped()) {
-        result.close()
-        throw cancelError()
-      }
-      tracker = result
-    } catch {
-      throw Error('Hand tracking could not load. Check your connection or use touch.')
-    }
+    // Do not start calibration until we have processed a real video frame.
+    return new Promise(resolve => {
+      let lastMediaTime = -1, nextTime = 0, sentAt = 0, aspect = 1
+      let lastFrame = performance.now(), waiting = false, stale = false, late = 0
 
-    // Start the session only after a real video frame has passed through the
-    // graph. This catches camera/GL failures before the game begins.
-    return new Promise((resolve) => {
-      let lastMediaTime = -1, nextTime = 0, lastFrame = performance.now()
+      function clearPose() {
+        if (!stale) onData(null)
+        stale = true
+      }
+
+      function receive(landmarks) {
+        if (stopped()) return
+        waiting = false
+        clearTimeout(watchdog)
+        const detected = performance.now()
+        const duration = detected - sentAt
+        globalThis.FloviatePerf?.tracking?.(duration, worker ? 'worker' : 'direct')
+        // A slow detector gets a render frame to breathe. Never steer from
+        // a late response after the hand has already left the preview.
+        nextTime = detected + clamp(58 - duration, 16, 58)
+        if (document.hidden || (worker && started && duration > 350)) {
+          clearPose()
+          if (!document.hidden && ++late >= 3) useDirect()
+          return
+        }
+        late = 0
+        stale = false
+        const pose = state.steering.read(landmarks, aspect, detected)
+        if (!started) {
+          clearTimeout(timeout)
+          started = true
+          onStatus(solo?'Show one palm':'Show your palms')
+          resolve()
+        }
+        onData(pose)
+      }
+
+      // A worker can be unsupported, blocked, or lose its WebGL context.
+      // Reuse the authorized camera stream and calibration on direct retry.
+      async function useDirect() {
+        cancelAnimationFrame(raf)
+        closeWorker()
+        waiting = false
+        if (started) clearPose()
+        if (stopped()) return
+        try {
+          const result = await createTracker(lifetime.signal, solo)
+          if (stopped()) return result.close()
+          tracker = result
+          lastFrame = performance.now()
+          raf = requestAnimationFrame(readFrame)
+        } catch {
+          stop(Error('Hand tracking could not load. Check your connection or use touch.'))
+        }
+      }
+
+      async function sendFrame(target) {
+        let frame
+        try {
+          frame = typeof VideoFrame === 'function' ? new VideoFrame(video, {timestamp:Math.round(sentAt * 1000)}) : await createImageBitmap(video)
+          if (target !== worker) return
+          target.postMessage({frame, time:sentAt}, [frame])
+          frame = null // ownership transferred
+        } catch {
+          if (target === worker) useDirect()
+        } finally {
+          frame?.close()
+        }
+      }
+
       function readFrame() {
         if (stopped()) return
+        raf = requestAnimationFrame(readFrame)
         const now = performance.now()
-        if (document.hidden) lastFrame = now
-        else if (now >= nextTime) {
-          if (video.readyState >= 2 && video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
-            lastMediaTime = video.currentTime
-            lastFrame = now
+        if (document.hidden) {
+          lastFrame = now
+          return
+        }
+        // Backpressure extends through capture, transfer and inference.
+        // Newer camera frames replace older ones rather than forming a queue.
+        if (!waiting && now >= nextTime && video.readyState >= 2 &&
+            video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
+          lastMediaTime = video.currentTime
+          sentAt = lastFrame = now
+          aspect = video.videoWidth / video.videoHeight
+          if (worker) {
+            waiting = true
+            watchdog = setTimeout(useDirect, started ? 2500 : 6000)
+            sendFrame(worker)
+          } else {
             let result
             try {
               result = tracker.detectForVideo(video, now)
@@ -935,28 +1010,36 @@ async function startHands(video, onData, onStatus = () => {}, signal, onError = 
               stop(Error('Hand tracking is unavailable. Retry or use touch.'))
               return
             }
-            // Always leave a render frame after a slow inference.
-            const detected = performance.now()
-            nextTime = detected + clamp(58 - (detected-now), 16, 58)
-            const pose = state.steering.read(result.landmarks, video.videoWidth / video.videoHeight, detected)
-            if (!started) {
-              clearTimeout(timeout)
-              started = true
-              onStatus(solo?'Show one palm':'Show your palms')
-              resolve()
-            }
-            onData(pose)
-          } else if (now - lastFrame > 7500) {
-            lost()
-            return
-          } else if (now - lastFrame > 350) {
-            onData(null)
-            nextTime = now + 80
+            receive(result.landmarks)
           }
-        }
-        if (!stopped()) raf = requestAnimationFrame(readFrame)
+        } else if (now - lastFrame > 7500) lost()
+        else if (now - lastFrame > 350 && started) clearPose()
       }
-      raf = requestAnimationFrame(readFrame)
+
+      if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' ||
+          (typeof VideoFrame !== 'function' && typeof createImageBitmap !== 'function')) {
+        useDirect()
+        return
+      }
+      try {
+        const target = worker = new Worker(new URL('./hand-worker.js?v=1', document.baseURI))
+        target.onmessage = ({data}) => {
+          if (target !== worker) return
+          if (data.ready) {
+            clearTimeout(watchdog)
+            lastFrame = performance.now()
+            raf = requestAnimationFrame(readFrame)
+          } else if (waiting && Array.isArray(data.landmarks)) receive(data.landmarks)
+          else useDirect()
+        }
+        target.onerror = target.onmessageerror = () => {
+          if (target === worker) useDirect()
+        }
+        watchdog = setTimeout(useDirect, 35000)
+        target.postMessage({solo})
+      } catch {
+        useDirect()
+      }
     })
   }
   try {
@@ -967,7 +1050,7 @@ async function startHands(video, onData, onStatus = () => {}, signal, onError = 
   }
 }
 
-return {recalibrate,startHands}
+return {recalibrate,createTracker,startHands}
 })();
 lib.practice=(()=>{
 // Each cue leaves time to try the motion. No scores or time penalties in the meditation.
@@ -1330,7 +1413,7 @@ function bindControls(canSteer,pause,resize){
   }
   const codes=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space']
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||el('sheet').open)return
+    if(e.metaKey||e.ctrlKey||e.altKey||el('sheet').open||globalThis.FloviatePerf?.open)return
     if(['KeyP','Escape'].includes(e.code)&&!e.repeat){pause();return}
     if(canSteer()&&codes.includes(e.code)){
       if(e.code==='Space'&&document.activeElement?.matches('button:not(#boost)'))return
@@ -1556,6 +1639,17 @@ const world=new World($('world')),sheet=$('sheet'),guide=$('guide'),wind=$('wind
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
 const put=(id,msg)=>{if($(id).textContent!==msg)$(id).textContent=msg}
 const app=$('app')
+const monitor=globalThis.FloviatePerf
+function setGraphics(){
+  world.detail=monitor?.detail||0
+  world.budget=monitor?.dpr||2
+  world.resize()
+}
+if(monitor){setGraphics();monitor.onChange(setGraphics)}
+const perfButton=()=>monitor?button('flightStats','Performance'):''
+function bindStats(){
+  if(monitor&&$('flightStats'))$('flightStats').onclick=monitor.show
+}
 let mode='start',type='guided',camera=false,sound=true,p=reset(true),tracker=observe()
 let elapsed=0, prior=-1, missing=0, frozen=false, dismiss, timer=0, soundEpoch=0
 let previousTime=performance.now()
@@ -1573,7 +1667,7 @@ let steady=0, chimeArmed=true, lastChime=-Infinity
 const lossGrace=.8, rearmAfter=2, minChimeGap=6000
 const guided=()=>type==='guided'
 const names={guided:'Internal Gymnastics',free:'Free flight',rings:'Ring trail'}
-const floviate='<a class="simpleBtn" href="../index.html">Back to Floviate</a>'
+const floviate='<a class="simpleBtn" href="../">Back to Floviate</a>'
 const button=(id,label,style='smallBtn')=>'<button id="'+id+'" class="'+style+'">'+label+'</button>'
 const pair=(b,c)=>'<div class="pair">'+b+c+'</div>'
 
@@ -1636,6 +1730,7 @@ function syncSound(){
   const run=soundEpoch
   const media=guided()?guide:wind
   if(guided() && Math.abs(guide.currentTime-elapsed)>.12)guide.currentTime=elapsed
+  if(guided())monitor?.playRequest?.()
   media.play().catch(()=>{
     if(run!==soundEpoch)return
     sound=false
@@ -1657,6 +1752,7 @@ $('sound').onclick=()=>{
 }
 
 function state(next){
+  monitor?.suspend()
   mode=next
   app.dataset.state=next
   app.dataset.flight=type
@@ -1763,6 +1859,7 @@ function launch(){
   else readyNotes()
   closeSheet()
   if(!guided())notice(type==='free'?'Free flight · Explore at your own pace':'Steer through the gold rings',3)
+  nextDraw=0
   previousTime=performance.now()
   updateHud({x:0,y:0,boost:false})
   syncSound()
@@ -1783,7 +1880,7 @@ function pause(message){
     pair(button('learn','How to fly'),button('restart','Restart'))+
     (guided()?button('free','Go to free flight'):button('guided','Start meditation'))+
     (type!=='free'?button('toggleNotes','Ring notes'):'')+
-    button('quit','End session','simpleBtn'),()=>resume(camera))
+    perfButton()+button('quit','End session','simpleBtn'),()=>resume(camera))
   if(type!=='free'){
     const toggle=$('toggleNotes')
     function refresh(){
@@ -1797,6 +1894,7 @@ function pause(message){
     }
     refresh()
   }
+  bindStats()
   $('resume').onclick=dismiss
   $('swap').onclick=()=>resume(!camera)
   $('learn').onclick=()=>help(true)
@@ -1819,7 +1917,8 @@ function finish(){
     (sound&&notesOn?melodyMarkup(played):'')+
     button('free','Free flight','primary')+
     button('rings',guided()?'Try the 10-ring challenge':'Try the rings again','secondary')+
-    button('again',guided()?'Repeat meditation':'Back to meditation')+floviate,home)
+    button('again',guided()?'Repeat meditation':'Back to meditation')+perfButton()+floviate,home)
+  bindStats()
   if(sound&&notesOn&&played.some(Boolean))stopReplay=connectMelody(played)
   $('free').onclick=()=>begin('free',camera)
   $('rings').onclick=()=>begin('rings',camera)
@@ -1855,7 +1954,9 @@ function updateHud(steer){
     Math.round(p.y)+' m · '+Math.round(p.speed*3.6)+' km/h')
 }
 
+let elapsedHud=0
 function tick(delta){
+  elapsedHud+=delta
   const sample=input(camera)
   // The final spoken cue explicitly asks the flyer to rest their hand.
   // The first eleven cues all have a ring, including the opening glide.
@@ -1914,8 +2015,13 @@ function tick(delta){
     world.flash(true)
   }
   if(p.done){finish();return}
-  updateHud(steer)
+  // Screen text changes much less often than the world. Keep steering and ring physics at full speed.
+  if(elapsedHud>=.066||indexChanged()){
+    updateHud(steer)
+    elapsedHud=0
+  }
 }
+function indexChanged(){return guided()&&stepAt(elapsed)!==prior}
 
 function leave(){
   if(mode==='flying')pause()
@@ -1925,12 +2031,19 @@ function leave(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
 window.addEventListener('pagehide',leave)
 bindControls(()=>mode==='flying'&&!camera,()=>{if(mode==='flying')pause()},()=>world.resize())
-let slowFrames=0
+let slowFrames=0, nextDraw=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(document.hidden || !world.w)return
-  if(mode!=='flying' && now-previousTime<(mode==='start'?33:500))return
-  if(mode==='flying'){
+  if(document.hidden || !world.w || monitor?.open)return
+  if(mode!=='flying' && now-previousTime<(mode==='start'?49:500))return
+  if(mode==='flying'&&monitor){
+    // Limit drawing without accumulating drift on 60, 90 and 120 Hz displays.
+    const period=1000/monitor.rate
+    if(now+1<nextDraw)return
+    nextDraw=nextDraw && now-nextDraw<period ? nextDraw+period : now+period
+    if(!frozen)monitor.frame(now)
+    else monitor.suspend()
+  }else if(mode==='flying'){
     slowFrames=now-previousTime>49?slowFrames+1:Math.max(0,slowFrames-2)
     if(slowFrames>=12 && world.res>.72){
       world.budget=Math.max(.70,world.res*.76)
@@ -1941,6 +2054,7 @@ function frame(now){
   const dt=clamp((now-previousTime)/1000,0,1)
   previousTime=now
   if(mode==='flying')tick(dt)
+  if(frozen)return
   world.draw(p,Math.min(.10,dt),mode==='flying'&&!frozen,mode==='start'||(!p.time&&mode!=='flying'))
 }
 requestAnimationFrame(frame)

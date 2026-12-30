@@ -1,0 +1,38 @@
+/* Local device diagnostics. Keep this control out of the active Flight HUD. */
+#app:not([data-state="start"]) #flightPerformance {display:none}
+#settings [data-performance]{font-weight:700;color:#cdbbff;justify-content:start;min-height:46px}
+html:is([data-detail="2"],[data-detail="3"],[data-detail="4"]) #app .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#071a35cc}
+html[data-graphics="audio"] #vignette{transition:none}
+#performanceLab{
+  --ice:#a2ece4;--quiet:#c0bed5;--accent:#d4c8ff;
+  padding:clamp(18px,5vw,28px);margin:auto;text-align:left;
+  width:min(460px,calc(100vw - 24px));max-height:90vh;max-height:90dvh;
+  overflow:auto;overscroll-behavior:contain;border-radius:26px;
+  border:1px solid #d4c8ff38;box-shadow:0 20px 90px #03040e88;
+  color:#f6f4ff;background:radial-gradient(ellipse 100% 55% at 100% 0,#2b2950,transparent),#131326;
+  color-scheme:dark;font:1rem/1.4 DM,system-ui,sans-serif;
+}
+#performanceLab::backdrop{background:#050517ba;backdrop-filter:none;-webkit-backdrop-filter:none}
+#performanceLab .perf-head,#performanceLab .perf-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#performanceLab .perf-tag{font:400 .875rem Clock,monospace;letter-spacing:.11em;color:var(--ice);text-transform:uppercase}
+#performanceLab h2{font:400 clamp(1.75rem,6vw,2.1rem)/1.2 Lora,Georgia,serif;letter-spacing:-.04em;color:inherit;margin:5px 0 0}
+#performanceLab button{padding:0;height:44px;min-height:44px;color:var(--accent);font-weight:700}
+#performanceLab #perf-close{align-self:flex-start;border:1px solid #cac5fa42;border-radius:50%;width:44px;flex:none;background:#ccccff0a}
+#performanceLab :focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+#performanceLab label{display:block;margin:20px 0 7px;color:#ebe5ff;font-weight:700;font-size:1rem}
+#performanceLab select{width:100%;border-radius:13px;color:white;background:#252441;min-height:46px;padding:8px 12px;border:1px solid #cebeff50;font:inherit;cursor:pointer}
+#performanceLab p,#performanceLab dt{font-size:.9rem;line-height:1.45;color:var(--quiet);margin:0;letter-spacing:0;text-wrap:pretty}
+#performanceLab #perf-hint,#performanceLab details p{margin-top:9px}
+#performanceLab .perf-chart{margin:17px 0 2px;padding:14px 16px;border-radius:16px;background:#0a0c1e;border:1px solid #d4c8ff1c}
+#performanceLab #perf-fps{color:var(--ice);font:1.25rem Clock,monospace}
+#performanceLab #perf-plot{color:var(--ice);display:block;stroke-linecap:butt;width:100%;height:54px;margin:8px 0}
+#performanceLab dl{margin:10px 0 4px}
+#performanceLab dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid #d4c8ff1a}
+#performanceLab dd{font:.91rem Clock,monospace;margin:0;text-align:right}
+#performanceLab summary{color:var(--accent);padding:12px 0;font-size:.92rem;cursor:pointer}
+#performanceLab .perf-foot{margin-top:10px}
+#performanceLab #perf-local{font-size:.875rem}
+#performanceLab #perf-reset{flex:none;font-size:.92rem}
+@media(max-width:425px){.playerLinks{row-gap:0;max-width:340px} .playerLinks>*{flex-basis:43%}}
+@media(max-width:345px){#app .tools{gap:5px}#app #back{font-size:1.08rem}#app #back img{width:26px}}
+@media(max-height:560px) and (orientation:landscape){#app[data-state="start"] .tools{gap:4px}#app[data-state="start"] .tools button{width:40px}#app[data-state="start"] #identity{width:42%}}

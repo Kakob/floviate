@@ -13,19 +13,19 @@ const glow=sprite('#ffce60'),ice=sprite('#b5f8ff')
 export class World{
  constructor(canvas){
   this.c=canvas.getContext('2d',{alpha:false});this.canvas=canvas
-  this.glimmer=[];this.track=0;this.clock=0;this.splash=0
+  this.detail=0;this.glimmer=[];this.track=0;this.clock=0;this.splash=0
   this.resize()
  }
  resize(){
   this.w=this.canvas.clientWidth;this.h=this.canvas.clientHeight
-  this.res=min(this.budget||2,devicePixelRatio||1,Math.sqrt(1670000/(this.w*this.h)))
+  this.res=min(this.budget||2,devicePixelRatio||1,Math.sqrt([1670000,1200000,720000,435000,235000][this.detail||0]/(this.w*this.h)))
   this.canvas.width=Math.round(this.w*this.res);this.canvas.height=Math.round(this.h*this.res)
   this.c.setTransform(this.res,0,0,this.res,0,0)
  }
  flash(soft=false){
   if(soft&&reduced)return
   this.splash=soft?.26:1
-  for(let i=0;i<(soft?23:45);i++){
+  for(let i=0;i<(this.detail>=2?10:soft?23:45);i++){
    let a=hash(this.clock+i)*tau
    this.glimmer.push({vx:cos(a),vy:sin(a),t:hash(i+1)*.26,v:hash(i+8)*.48+.18})
   }
@@ -60,7 +60,7 @@ export class World{
     const ty=clamp(h*(.437+.048*pitch+.039*my)-bh*.466+bob*.34,h-bh-abs(bank)*.047*w,-abs(bank)*.047*w)
     c.drawImage(sky,tx,ty,bw,bh)
   }
-  this.birds(t,l)
+  if(this.detail<3)this.birds(t,l)
   if(home>.005&&isPortrait){
    // Bring the flanking ruins into view in the narrow portrait crop.
    c.save();c.globalAlpha=home*.92
@@ -72,11 +72,11 @@ export class World{
   if(l>.005){
    this.drawPath(l)
    this.islands(l)
-   this.motes(l,t)
+   if(this.detail<4)this.motes(l,t)
    this.practiceRing(p.ring,l)
   }
   c.restore()
-  this.dust(t,home,boost)
+  if(this.detail<4)this.dust(t,home,boost)
   if(!p.free&&l>.5&&p.results.length<gates.length)this.beacon()
   this.splash=max(0,this.splash-dt*1.65)
   if(this.splash>0){c.fillStyle='rgba(255,227,156,'+this.splash*.26+')';c.fillRect(0,0,w,h)}
@@ -87,7 +87,7 @@ export class World{
     this.halo(xx,yy,span*.28,false)
     c.restore()
   }
-  this.trails(xx,yy,span,bank,boost,t,home)
+  if(this.detail<3)this.trails(xx,yy,span,bank,boost,t,home)
   drawFlyer(c,xx,yy,span,t,bank+.036*sin(t*.89)*home,pitch,boost,p.wings)
   for(let g of this.glimmer){
     g.t+=dt;let d=(.12+g.t*g.v)*min(w,h)
@@ -95,7 +95,7 @@ export class World{
     let s=12*(1-g.t)
     if(s>0){c.drawImage(glow,x-s,y-s,s*2,s*2);c.fillStyle='#fff4c9';c.beginPath();c.arc(x,y,s*.16,0,tau);c.fill()}
   }
-  this.glimmer=this.glimmer.filter(g=>g.t<1)
+  if(this.glimmer.length)this.glimmer=this.glimmer.filter(g=>g.t<1)
  }
  project(x,y,z){
   const dz=z-this.p.z,d=12+dz
@@ -116,7 +116,7 @@ export class World{
  dust(t,home,boost){
   const c=this.c,w=this.w,h=this.h
   c.save()
-  for(let i=0;i<(reduced?22:96);i++){
+  for(let i=0;i<(reduced?12:[96,66,32,12][this.detail||0]);i++){
    let a=hash(i)*tau,f=frac(hash(i+13)+t*(.025+hash(i+9)*.043)),r=.13+.63*f
    let x=w*(.5+r*cos(a)),y=h*(.44+r*sin(a))-18*sin(t+i)
    let s=(.5+hash(i+7)*1.45)*(.6+f)
@@ -129,7 +129,7 @@ export class World{
  islands(l){
   const c=this.c,p=this.p,w=this.w,h=this.h
   let start=Math.floor(p.z/32)
-  for(let n=start+10;n>=start;n--){
+  for(let n=start+(this.detail>=4?5:10);n>=start;n--){
    const side=n%2?1:-1,sz=22+hash(n+5)*36,z=32*n+9
 
    let x=side*(30+hash(n+8)*45+sz*.4)
@@ -138,6 +138,7 @@ export class World{
    let dz=z-p.z;if(dz<=-6)continue
    let [u,v,k]=this.project(x,y,z),a=k*sz
    if(u<-a||u>w+a||v<-a||v>h+a)continue
+   if(this.detail>=4 && Math.hypot(x-p.x,y-p.y)<.27*sz)continue
    const im=pics[1+Math.floor(hash(n+23)*4)]
    if(!im.naturalWidth)continue
    c.save()
@@ -151,7 +152,7 @@ export class World{
   if(reduced)return
   const c=this.c,p=this.p
   c.save();c.lineCap='round'
-  for(let i=0;i<153;i++){
+  for(let i=0;i<[153,104,50,18][this.detail||0];i++){
    const z=Math.floor((p.z+10)/102-hash(i))*102+hash(i)*102+92
    const x=hash(i+122)*128-64+sin(t+i),y=hash(i+555)*80+80
    let [u,v,k]=this.project(x+(p.free?p.x*.87:0),y+(p.free?(p.y-120)*.89:0),z)

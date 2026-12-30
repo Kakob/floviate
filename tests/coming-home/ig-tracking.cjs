@@ -44,7 +44,7 @@ function rig(aspect = 4/3, options) {
   const control = new AbortController()
   return {
     start: () => startHands(video, p => {pose=p}, undefined, control.signal, e => {error=e}, options, options?.solo),
-    stop: () => control.abort(), mediaDevices, recalibrate, stream, video, window, track,
+    stop: () => control.abort(), context, mediaDevices, recalibrate, stream, video, window, track,
     advance(ms){now+=ms},
     frame(hands) {
       now += 100
@@ -286,7 +286,165 @@ async function rightThumb(aspect) {
   r.checkReleased()
 }
 
+async function workerRuntime() {
+  const results=[]
+  let disposal=0
+  const frame={close(){ disposal++ }}
+  const context={
+    self:{postMessage:result=>results.push(result)},
+    OffscreenCanvas:class {getContext(type){return type==='webgl2'}},
+    AbortController,
+    createTracker:async(signal,solo,canvas)=>{
+      assert.ok(!signal.aborted && solo && canvas instanceof context.OffscreenCanvas)
+      return {detectForVideo(input,ms){
+        if(ms<0)throw Error('Context lost')
+        assert.equal(input,frame)
+        assert.equal(ms,200)
+        return {landmarks:[],worldLandmarks:[],handedness:[]}
+      }}
+    }
+  }
+  const script = readFileSync(resolve(__dirname, '../../web/public/coming-home/flight/hand-worker.js'),'utf8')
+    .replace("import('./hands.js?v=1')","Promise.resolve({createTracker:globalThis.createTracker})")
+  vm.runInNewContext(script,context)
+  const send=data=>context.self.onmessage({data})
+  await send({solo:true})
+  await send({frame,time:200})
+  await send({frame,time:-1})
+  assert.equal(disposal,2)
+  assert.deepEqual(structuredClone(results),[{ready:true},{landmarks:[]},{failed:true}])
+}
+
+// Simulate the browser's worker boundary. Real gestures and the direct
+// fallback still use the same rig as the camera lifecycle tests.
+async function background() {
+  const aspect=4/3, rest=[hand(aspect,'right')]
+  function make() {
+    const r=rig(aspect,{count:1,solo:true})
+    const messages=[], metrics=[]
+    let closed=0, target
+    Object.assign(r.context,{
+      OffscreenCanvas:class {},
+      VideoFrame:class {close(){closed++}},
+      FloviatePerf:{tracking(ms,mode){metrics.push({ms,mode})}},
+      Worker:class {
+        constructor(url,options){
+          assert.equal(url.pathname.split('/').pop(),'hand-worker.js')
+          assert.notEqual(options?.type,'module','MediaPipe needs classic importScripts')
+          target=this
+        }
+        terminate(){this.terminated=true}
+        postMessage(data,list){
+          if(data.frame)assert.equal(list[0],data.frame)
+          messages.push(data)
+        }
+      }
+    })
+    return Object.assign(r,{
+      messages,metrics,
+      reply:data=>target.onmessage({data}),
+      fail:()=>target.onerror(),
+      terminated:()=>target.terminated,
+      closed:()=>closed,
+      release:()=>{r.stop(); assert.ok(target.terminated)}
+    })
+  }
+  const r=make()
+  let settled=false
+  const pending=r.start().then(()=>{settled=true})
+  await flush()
+  assert.equal(r.messages[0].solo,true)
+  r.reply({ready:true})
+  r.frame();r.frame();r.frame()
+  assert.equal(r.messages.length,2,'one capture in flight at a time')
+  assert.equal(settled,false,'wait for a real inference')
+  r.reply({landmarks:rest})
+  await pending
+  assert.ok(r.recalibrate())
+  assert.deepEqual(r.metrics,[{ms:200,mode:'worker'}])
+  r.frame();r.advance(400);r.frame()
+  assert.equal(r.pose,null,'stalled worker releases the controls')
+  r.reply({landmarks:rest})
+  assert.equal(r.pose,null,'ignore late landmarks')
+  r.frame()
+  r.reply({landmarks:rest})
+  assert.ok(r.pose.complete)
+  r.frame()
+  r.reply({failed:true})
+  r.fail()
+  await flush()
+  assert.ok(r.terminated())
+  assert.ok(r.frame(rest).complete,'recover using direct detector')
+  assert.equal(r.metrics.at(-1).mode,'direct')
+  r.reply({landmarks:[]})
+  assert.ok(r.pose.complete,'ignore a late message after fallback')
+  r.release()
+  r.checkReleased()
+
+  const slow=make()
+  const initialized=slow.start()
+  await flush()
+  slow.reply({ready:true})
+  slow.frame()
+  slow.reply({landmarks:rest})
+  await initialized
+  for(let i=0;i<3;i++){
+    slow.frame()
+    slow.advance(400)
+    slow.reply({landmarks:rest})
+  }
+  await flush()
+  assert.ok(slow.terminated(),'fall back when every response is stale')
+  assert.ok(slow.frame(rest).complete)
+  slow.release()
+  slow.checkReleased()
+
+  const blocked=make()
+  const setup=blocked.start()
+  await flush()
+  blocked.fail()
+  await flush()
+  blocked.frame(rest)
+  await setup
+  assert.equal(blocked.metrics.at(-1).mode,'direct')
+  blocked.release()
+  blocked.checkReleased()
+
+  // createImageBitmap can resolve after the camera is closed.
+  const cancelled=make()
+  let deliver,disposed=false
+  cancelled.context.VideoFrame=undefined
+  cancelled.context.createImageBitmap=()=>new Promise(resolve=>{deliver=resolve})
+  const starting=cancelled.start()
+  await flush()
+  cancelled.reply({ready:true})
+  cancelled.frame()
+  cancelled.release()
+  await assert.rejects(starting,{name:'AbortError'})
+  deliver({close(){disposed=true}})
+  await flush()
+  assert.ok(disposed)
+  assert.equal(cancelled.messages.length,1)
+  cancelled.checkReleased(0)
+
+  const failed=make()
+  const startingAgain=failed.start()
+  await flush()
+  failed.reply({ready:true})
+  failed.messages.push=()=>{throw Error('Cannot transfer')}
+  failed.frame()
+  await flush()
+  assert.ok(failed.terminated())
+  assert.equal(failed.closed(),1)
+  failed.frame(rest)
+  await startingAgain
+  failed.release()
+  failed.checkReleased()
+}
+
 async function main() {
+  await workerRuntime()
+  await background()
   await rightThumb(16/9)
   await rightThumb(3/4)
   await exercise(4/3, {count:2,sensitivity:1})
@@ -315,6 +473,6 @@ async function main() {
   grant(late.stream)
   await flush()
   late.checkReleased(0)
-  console.log('Right-thumb clipping, dual steering, depth, boosts, tracking loss and camera lifecycle passed.')
+  console.log('Worker dispatch, fallback, cancellation, right-thumb clipping, dual steering, depth, boosts, tracking loss and camera lifecycle passed.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

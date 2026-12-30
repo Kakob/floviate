@@ -361,7 +361,7 @@ stack.onpointerup=e=>{if(e.pointerId===held?.ptr)releaseDrag(false)}
 stack.onlostpointercapture=stack.onpointercancel=e=>{if(e.pointerId===held?.ptr)releaseDrag(true)}
 window.addEventListener('blur',()=>releaseDrag(true))
 document.addEventListener('keydown',e=>{
-  if($('narrate').open||$('conversation')?.open||quickMode||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('textarea,input,select'))return
+  if(globalThis.FloviatePerf?.open||$('narrate').open||$('conversation')?.open||quickMode||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('textarea,input,select'))return
   if(e.key==='Escape'&&held){e.preventDefault();e.stopImmediatePropagation();releaseDrag(true)}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
     e.preventDefault();$(e.shiftKey?'redo':'undo').click()

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080919">
+<title>Body Mandala · Floviate</title>
+<meta name="description" content="Choose a meditation goal, trace the currents of a luminous body mandala and follow a short guided practice.">
+<script src="../performance.js?v=29" data-practice="mandala" defer></script>
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="font" type="font/woff" href="../fonts/Lora_400Regular.woff" crossorigin>
+<link rel="stylesheet" href="style.css?v=playback-3">
+<script src="../device-speech.js" defer></script>
+<script src="journeys.js" defer></script>
+<script src="points.js?v=playback-3" defer></script>
+<script src="mandala.js?v=29" defer></script>
+<script src="studio.js?v=playback-3" defer></script>
+<script src="practice.js?v=29" defer></script>
+<link rel="stylesheet" href="../performance.css?v=29">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.9q0-2 2-1l12 7q2 1.1 0 2.2l-12 7q-2 1-2-1Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.7"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M11 11h1v6m-1.3 0h2.6M12 7.4v.3" stroke-width="2"/></symbol>
+ <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="M5 5v14l11-7Zm14 0v14"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM15 8q4 4 0 8M18 5q7 7 0 14"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="still" viewBox="0 0 24 24"><path d="M2 14c4 0 4-8 8-8s4 8 8 8q2 0 4-3M2 19c4 0 4-8 8-8s4 8 8 8q2 0 4-3"/></symbol>
+</svg>
+<header>
+ <a class="brand" href="../" aria-label="Floviate home"><img src="../mark.svg" width="36" height="34" alt="">Floviate</a>
+ <nav aria-label="Meditations"><a href="../">I Got It</a><span aria-current="page"><img src="mark.svg" width="22" height="22" alt="">Mandala</span><a href="../flight/"><img src="../flight/crest.svg" alt="" width="29" height="16">Flight</a></nav>
+ <div class="tools">
+  <button id="guide" aria-label="Mandala guide"><svg><use href="#help"/></svg><span>Guide</span></button>
+  <button id="mix" aria-label="Sound and session settings"><svg><use href="#sliders"/></svg><span>Settings</span></button>
+ </div>
+</header>
+<main>
+ <section class="art" aria-label="Interactive mandala">
+  <div id="stage">
+   <canvas id="field" width="600" height="760" role="img" aria-label="A standing figure inside a lattice of light, twelve colored body points, two turning turquoise pyramids and floating discs."></canvas>
+   <div id="nodes" role="group" aria-label="Points on the figure"></div>
+   <div id="callouts" aria-hidden="true"></div>
+  </div>
+  <div id="spectrum" role="group" aria-label="Choose a point or layer"></div>
+  <div class="views">
+   <div class="switch" role="group" aria-label="View">
+    <button data-view="mandala" aria-pressed="true">Mandala</button>
+    <button data-view="currents" aria-pressed="false">Currents</button>
+    <button data-view="shields" aria-pressed="false">Shields</button>
+   </div>
+   <button class="round" id="motion" title="Pause motion" aria-label="Pause motion"><svg><use href="#pause"/></svg></button>
+  </div>
+ </section>
+ <section class="panel">
+  <div id="setup">
+   <h1>Body Mandala</h1>
+   <p class="intro">Choose a goal or tap a point of light.</p>
+   <div role="group" id="goals" aria-label="Meditation goal"></div>
+   <div class="selection">
+    <div class="selection-head">
+     <div class="overline" id="type">Guided meditation</div>
+     <button class="bare" id="clearPoint" hidden>Full practice</button>
+    </div>
+    <div aria-live="polite" aria-atomic="true"><h2 id="journey"></h2><p id="summary"></p></div>
+    <label id="topicLabel" for="topic">Personal focus <span id="focusNote">Optional</span></label>
+    <input id="topic" type="text" maxlength="60" spellcheck="false" autocomplete="off" enterkeyhint="done">
+    <div id="duration" class="switch" role="group" aria-label="Duration">
+      <button data-time="90" aria-pressed="false">90 sec</button>
+      <button data-time="180" aria-pressed="true">3 min</button>
+      <button data-time="300" aria-pressed="false">5 min</button>
+    </div>
+    <button id="begin" class="primary"><svg><use href="#play"/></svg><span>Begin meditation</span></button>
+    <button id="audioSummary" class="bare"><svg><use href="#sound"/></svg><span>Sound options</span></button>
+   </div>
+  </div>
+  <div id="reading" hidden>
+   <div class="overline" id="now"></div>
+   <div aria-live="polite" aria-atomic="true"><h2 id="stepName"></h2><p id="words"></p></div>
+   <div id="timeline" aria-label="Meditation steps" role="group"></div>
+   <div class="clock"><span id="counter"></span><time></time></div>
+   <div id="recovery" hidden>
+     <p id="problem" role="alert"></p>
+     <div class="options">
+       <button id="retry" type="button">Retry audio</button>
+       <button id="useLake" type="button">Play with Lake</button>
+       <button id="readOnly" type="button">Continue with text</button>
+     </div>
+     <a class="audioLink" id="openTrack" target="_blank" rel="noopener">Open the Lake recording</a>
+   </div>
+   <div class="transport">
+    <button class="round" id="previous" aria-label="Previous step"><svg style="transform:scaleX(-1)"><use href="#next"/></svg></button>
+    <button class="round" id="toggle" aria-label="Pause meditation"><svg><use href="#pause"/></svg></button>
+    <button class="round" id="nextStep" aria-label="Next step"><svg><use href="#next"/></svg></button>
+   </div>
+   <div class="bottom"><button class="bare" id="exit">End session</button><button id="mute" class="bare"><svg><use href="#sound"/></svg><span>Mute</span></button></div>
+  </div>
+  <div id="finished" hidden>
+   <div class="overline" id="doneLabel"></div><h2 id="doneTitle">Take a moment</h2><p id="reflect"></p>
+   <button id="again" class="primary"><svg><use href="#play"/></svg>Practice again</button>
+   <button id="return" class="bare">Choose another practice</button>
+   <a class="flight" href="../flight/"><img src="../flight/crest.svg" width="36" alt="">Continue to Flight</a>
+  </div>
+  <p role="status" id="message"></p>
+ </section>
+</main>
+<dialog id="reference" aria-labelledby="how">
+ <div class="heading"><h2 id="how">Explore the mandala</h2><button class="round" aria-label="Close guide" data-close><svg><use href="#close"/></svg></button></div>
+ <p>Pick a goal, then choose a number for one minute of practice. Points 1–12 are on the figure. Points 13–15 explore the surrounding space. The figure’s right is on your left.</p>
+ <div id="pointList" role="group" aria-label="All points"></div>
+ <p><strong>Mandala</strong> shows the whole pattern. The two interlocking pyramids, often called a Merkaba, turn in opposite directions. Let them represent two feelings you can hold at once.</p>
+ <p><strong>Currents</strong> traces what the video calls axiatonal lines around the figure. Follow a single thread with your eyes or imagine it continuing with your eyes closed.</p>
+ <p><strong>Shields</strong> separates the horizontal discs. Imagine a boundary around what needs your attention and let the rest wait.</p>
+ <p class="note">These are symbols for meditation. The colors and lines are imagined, with no measurement of your body or energy. Breathe naturally and skip any cue you prefer.</p>
+ <p class="note">Inspired by <a href="https://www.tiktok.com/@celinnesu/video/7710041936404466958" target="_blank" rel="noopener noreferrer">Radiant Sunday’s mandala</a>. The point names and practices are Floviate’s interpretation.</p>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <div class="heading"><h2 id="settingsTitle">Session settings</h2><button class="round" aria-label="Close settings" data-close><svg><use href="#close"/></svg></button></div>
+ <label for="voice">Spoken guidance</label><select id="voice"><option value="">Text only</option></select>
+ <p id="voiceHelp" class="note"></p>
+ <label for="ambience">Background</label><select id="ambience"><option value="">Quiet</option><option value="lake">Lake</option><option value="rain">Rain</option><option value="snow">Snow</option></select>
+ <p class="note">Your focus stays on this page. A device voice reads it aloud. Recorded guidance leaves it on screen for you to hold in mind.</p>
+ <a class="audioLink" id="listenDirect" target="_blank" rel="noopener">Open the Lake recording</a>
+ <label class="setting"><input type="checkbox" id="labels"> Show layer names on the mandala</label>
+ <label class="setting"><input type="checkbox" id="freeze"> Keep the image still</label>
+ <button type="button" data-performance aria-haspopup="dialog" hidden>Performance</button>
+ <button data-close class="primary">Done</button>
+</dialog>
+<audio id="studio" preload="none" playsinline></audio>
+<audio id="background" loop preload="none" playsinline></audio>
+</body>
+</html>

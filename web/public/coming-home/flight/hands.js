@@ -1,4 +1,4 @@
-// Camera steering for the flight simulator. No frames or landmarks leave this page.
+// Camera steering for the flight simulator. No frames or landmarks leave this device.
 // All model and runtime assets are same-origin and lazy-loaded after permission.
 const assets = new URL('./hand/', import.meta.url)
 const clamp = (x, min, max) => Math.max(min, Math.min(x, max))
@@ -142,7 +142,7 @@ export function recalibrate(frames) {
 
 // The SDK loads a global wasm factory. Serialize graph creation if the camera
 // is toggled off and on while the previous local model is still being prepared.
-function createTracker(signal, solo) {
+export function createTracker(signal, solo, canvas) {
   const startup = creating.then(async () => {
     if (signal.aborted) throw cancelError()
     const { FilesetResolver, HandLandmarker } = await import('./hand/vision.js')
@@ -152,6 +152,7 @@ function createTracker(signal, solo) {
     const modelAssetBuffer = new Uint8Array(await response.arrayBuffer())
     if (signal.aborted) throw cancelError()
     const tracker = await HandLandmarker.createFromOptions(files, {
+      ...(canvas ? {canvas} : {}),
       baseOptions: { modelAssetBuffer, delegate: 'CPU' },
       runningMode: 'VIDEO',
       numHands: solo ? 1 : 2,
@@ -191,17 +192,23 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
   const lifetime = new AbortController()
   const state = { steering: steering(options), stop }
   current = state
-  let stream, tracker, raf, timeout, started = false, rejectStopped
+  let stream, tracker, worker, watchdog, raf, timeout, started = false, rejectStopped
   const interruption = new Promise((_, reject) => { rejectStopped = reject })
   const stopped = () => lifetime.signal.aborted
   const stopTracks = media => media?.getTracks().forEach(track => track.stop())
 
+  function closeWorker() {
+    clearTimeout(watchdog)
+    worker?.terminate()
+    worker = null
+  }
   function stop(error = cancelError()) {
     if (stopped()) return
     lifetime.abort()
     signal?.removeEventListener('abort', cancel)
     window.removeEventListener('pagehide', closePage)
     clearTimeout(timeout)
+    closeWorker()
     cancelAnimationFrame(raf)
     if (current === state) current = null
     stream?.getVideoTracks()[0]?.removeEventListener('ended', lost)
@@ -267,29 +274,96 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
       throw Error('Camera could not play. Retry in Safari or Chrome.')
     }
     if (stopped()) throw cancelError()
-    try {
-      const result = await createTracker(lifetime.signal,solo)
-      if (stopped()) {
-        result.close()
-        throw cancelError()
-      }
-      tracker = result
-    } catch {
-      throw Error('Hand tracking could not load. Check your connection or use touch.')
-    }
+    // Do not start calibration until we have processed a real video frame.
+    return new Promise(resolve => {
+      let lastMediaTime = -1, nextTime = 0, sentAt = 0, aspect = 1
+      let lastFrame = performance.now(), waiting = false, stale = false, late = 0
 
-    // Start the session only after a real video frame has passed through the
-    // graph. This catches camera/GL failures before the game begins.
-    return new Promise((resolve) => {
-      let lastMediaTime = -1, nextTime = 0, lastFrame = performance.now()
+      function clearPose() {
+        if (!stale) onData(null)
+        stale = true
+      }
+
+      function receive(landmarks) {
+        if (stopped()) return
+        waiting = false
+        clearTimeout(watchdog)
+        const detected = performance.now()
+        const duration = detected - sentAt
+        globalThis.FloviatePerf?.tracking?.(duration, worker ? 'worker' : 'direct')
+        // A slow detector gets a render frame to breathe. Never steer from
+        // a late response after the hand has already left the preview.
+        nextTime = detected + clamp(58 - duration, 16, 58)
+        if (document.hidden || (worker && started && duration > 350)) {
+          clearPose()
+          if (!document.hidden && ++late >= 3) useDirect()
+          return
+        }
+        late = 0
+        stale = false
+        const pose = state.steering.read(landmarks, aspect, detected)
+        if (!started) {
+          clearTimeout(timeout)
+          started = true
+          onStatus(solo?'Show one palm':'Show your palms')
+          resolve()
+        }
+        onData(pose)
+      }
+
+      // A worker can be unsupported, blocked, or lose its WebGL context.
+      // Reuse the authorized camera stream and calibration on direct retry.
+      async function useDirect() {
+        cancelAnimationFrame(raf)
+        closeWorker()
+        waiting = false
+        if (started) clearPose()
+        if (stopped()) return
+        try {
+          const result = await createTracker(lifetime.signal, solo)
+          if (stopped()) return result.close()
+          tracker = result
+          lastFrame = performance.now()
+          raf = requestAnimationFrame(readFrame)
+        } catch {
+          stop(Error('Hand tracking could not load. Check your connection or use touch.'))
+        }
+      }
+
+      async function sendFrame(target) {
+        let frame
+        try {
+          frame = typeof VideoFrame === 'function' ? new VideoFrame(video, {timestamp:Math.round(sentAt * 1000)}) : await createImageBitmap(video)
+          if (target !== worker) return
+          target.postMessage({frame, time:sentAt}, [frame])
+          frame = null // ownership transferred
+        } catch {
+          if (target === worker) useDirect()
+        } finally {
+          frame?.close()
+        }
+      }
+
       function readFrame() {
         if (stopped()) return
+        raf = requestAnimationFrame(readFrame)
         const now = performance.now()
-        if (document.hidden) lastFrame = now
-        else if (now >= nextTime) {
-          if (video.readyState >= 2 && video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
-            lastMediaTime = video.currentTime
-            lastFrame = now
+        if (document.hidden) {
+          lastFrame = now
+          return
+        }
+        // Backpressure extends through capture, transfer and inference.
+        // Newer camera frames replace older ones rather than forming a queue.
+        if (!waiting && now >= nextTime && video.readyState >= 2 &&
+            video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
+          lastMediaTime = video.currentTime
+          sentAt = lastFrame = now
+          aspect = video.videoWidth / video.videoHeight
+          if (worker) {
+            waiting = true
+            watchdog = setTimeout(useDirect, started ? 2500 : 6000)
+            sendFrame(worker)
+          } else {
             let result
             try {
               result = tracker.detectForVideo(video, now)
@@ -297,28 +371,36 @@ export async function startHands(video, onData, onStatus = () => {}, signal, onE
               stop(Error('Hand tracking is unavailable. Retry or use touch.'))
               return
             }
-            // Always leave a render frame after a slow inference.
-            const detected = performance.now()
-            nextTime = detected + clamp(58 - (detected-now), 16, 58)
-            const pose = state.steering.read(result.landmarks, video.videoWidth / video.videoHeight, detected)
-            if (!started) {
-              clearTimeout(timeout)
-              started = true
-              onStatus(solo?'Show one palm':'Show your palms')
-              resolve()
-            }
-            onData(pose)
-          } else if (now - lastFrame > 7500) {
-            lost()
-            return
-          } else if (now - lastFrame > 350) {
-            onData(null)
-            nextTime = now + 80
+            receive(result.landmarks)
           }
-        }
-        if (!stopped()) raf = requestAnimationFrame(readFrame)
+        } else if (now - lastFrame > 7500) lost()
+        else if (now - lastFrame > 350 && started) clearPose()
       }
-      raf = requestAnimationFrame(readFrame)
+
+      if (typeof Worker !== 'function' || typeof OffscreenCanvas !== 'function' ||
+          (typeof VideoFrame !== 'function' && typeof createImageBitmap !== 'function')) {
+        useDirect()
+        return
+      }
+      try {
+        const target = worker = new Worker(new URL('./hand-worker.js?v=1', import.meta.url))
+        target.onmessage = ({data}) => {
+          if (target !== worker) return
+          if (data.ready) {
+            clearTimeout(watchdog)
+            lastFrame = performance.now()
+            raf = requestAnimationFrame(readFrame)
+          } else if (waiting && Array.isArray(data.landmarks)) receive(data.landmarks)
+          else useDirect()
+        }
+        target.onerror = target.onmessageerror = () => {
+          if (target === worker) useDirect()
+        }
+        watchdog = setTimeout(useDirect, 35000)
+        target.postMessage({solo})
+      } catch {
+        useDirect()
+      }
     })
   }
   try {

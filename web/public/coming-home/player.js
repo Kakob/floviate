@@ -169,6 +169,8 @@ function paint(){
   field.refresh()
 }
 function setAudio(preview){
+  clearTimeout(streamTimer)
+  streamSeek=pendingPlay=null
   audio.pause()
   short=preview;complete=false;dragging=false
   audio.src=short?shortUrl:source
@@ -184,10 +186,20 @@ function busy(value){
   $('download').setAttribute('aria-disabled',value)
   if(value)$('download').removeAttribute('href')
 }
+// One recent small mix makes undo fast. Exclude private takes and text,
+// and drop it before switching to a longer session to limit peak memory.
+let undoAudio=null, streamTimer, pendingPlay=null, streamSeek=null
+function cacheKeyFor(p,t){
+  if(t.total>180||hasNote(p)||p.pieces?.some(customContent)||isClassic(p))return null
+  return JSON.stringify(introScore(t))
+}
 let editAnchor=null
-async function install(next,{keep=false,history=true}={}){
+async function install(next,{keep=false,history=true,recover=null}={}){
+  const begun=performance.now()
   const serial=++requested
-  const view=keep&&playingView
+  clearTimeout(streamTimer)
+  streamSeek=pendingPlay=null
+  const view=(keep||!!recover)&&playingView
   // Rapid edits can supersede an unplayed draft. Follow the last audible
   // version until its replacement is ready, using full-session coordinates.
   if(!keep)editAnchor=null
@@ -195,15 +207,20 @@ async function install(next,{keep=false,history=true}={}){
     const clock=view&&ready&&!dragging&&audio.readyState?audio.currentTime:progress
     editAnchor={plan,time:position(clock),note:prefs.note}
   }
-  resumeAfterEdit=keep&&(resumeAfterEdit||!audio.paused)
+  resumeAfterEdit=recover?recover.resume:keep&&(resumeAfterEdit||!audio.paused)
   next=restore(next)
   if(history)rememberChange(prefs,next)
+  const previous=mix?.full&&cacheKeyFor(prefs,plan)
   prefs=next;plan=makePlan(next)
-  const at=keep?remapTime(editAnchor.plan,plan,editAnchor.time,editAnchor.note!==prefs.note):0
-  fault=false;complete=false;short=false;dragging=false
+  const at=keep?remapTime(editAnchor.plan,plan,editAnchor.time,editAnchor.note!==prefs.note):recover?.at||0
+  const key=cacheKeyFor(prefs,plan)
+  const reused=key&&(key===previous?mix:key===undoAudio?.key?undoAudio.file:null)
+  if(!key)undoAudio=null
+  else if(previous&&previous!==key)undoAudio={key:previous,file:mix}
+  fault=false;complete=false;short=!!recover?.short;dragging=false
   audio.pause();audio.removeAttribute('src');audio.load()
   if(source.startsWith('blob:'))URL.revokeObjectURL(source)
-  if(shortUrl)URL.revokeObjectURL(shortUrl)
+  if(shortUrl.startsWith('blob:'))URL.revokeObjectURL(shortUrl)
   source='';shortUrl=''
   mix=null;busy(true);showSession(view);paint();drawWave();update(at);controls()
   notice('')
@@ -212,20 +229,24 @@ async function install(next,{keep=false,history=true}={}){
     // Coalesce rapid steps. A new edit supersedes pending fetches and renders.
     if(keep)await new Promise(done=>setTimeout(done,75))
     if(serial!==requested)return
-    const file=isClassic(next)&&!hasNote(next)
+    // Only exact, public defaults stream. A changed score or a failed
+    // stream always uses the original editable piece engine.
+    const preset=!recover&&!keep&&recordedIntro(next,plan)
+    const file=preset||reused||(isClassic(next)&&!hasNote(next)
       ? await masterMix(next,plan)
-      : await renderPieces(next,plan,plan.excerpts,()=>serial!==requested)
+      : await renderPieces(next,plan,plan.excerpts,()=>serial!==requested))
     if(serial!==requested)return
     mix=file
     lastRender={plan,wave:file.wave}
-    source=file.full?URL.createObjectURL(file.full):next.feel+'.mp3'
-    shortUrl=URL.createObjectURL(file.short)
+    source=file.track||(file.full?URL.createObjectURL(file.full):next.feel+'.mp3')
+    shortUrl=file.preview||URL.createObjectURL(file.short)
     $('download').href=source
     $('download').download='Floviate-'+visitName(prefs).replaceAll(' ','-')+(file.full?'.wav':'.mp3')
-    audio.src=source;audio.load()
+    audio.src=short?shortUrl:source;audio.load()
     if(at)audio.currentTime=at
     editAnchor=null
     drawWave();update(at);busy(false);controls()
+    globalThis.FloviatePerf?.mix?.(performance.now()-begun,preset?'preset':reused?'cached':'mix')
     if(held?.ghost){
       const draft=makePlan(arranged(prefs,held.xs))
       drawWave(draft,true);showSpan(draft);displayHead(remapTime(plan,draft,position()),draft.total)
@@ -251,13 +272,36 @@ function failed(){
   $('download').removeAttribute('href');$('download').setAttribute('aria-disabled','true')
   controls();notice('Couldn’t load this visit. Tap play to try again.')
 }
+// A failed or stalled public recording gets one fallback to the on-device
+// mixer. Retain the selected preview, position, and playback intent. Changes
+// during recovery invalidate this render through the normal serial guard.
+function recoverStream(resume){
+  if(!mix?.track||!ready)return
+  const at=streamSeek??Math.max(progress,audio.currentTime||0)
+  return install(prefs,{history:false,recover:{at,short,resume}})
+}
+function watchStream(){
+  clearTimeout(streamTimer)
+  if(!mix?.track)return
+  const serial=requested, at=audio.currentTime
+  streamTimer=setTimeout(()=>{
+    if(serial===requested&&!audio.paused&&audio.currentTime===at&&!document.hidden)recoverStream(true)
+  },12000)
+}
 async function start(){
   if(!ready)return
   if(fault){await install(prefs);if(fault)return}
   if(complete||audio.ended||progress>=duration()){audio.currentTime=0;update(0);complete=false}
   notice('')
   try{if('audioSession' in navigator)navigator.audioSession.type='playback'}catch{}
-  try{await audio.play()}catch(e){if(e.name!=='AbortError')notice('Tap play to start the audio.')}
+  const attempt=pendingPlay={serial:requested}
+  watchStream()
+  globalThis.FloviatePerf?.playRequest?.()
+  try{await audio.play()}catch(e){
+    if(attempt!==pendingPlay||e.name==='AbortError')return
+    if(mix?.track&&e.name!=='NotAllowedError')return recoverStream(true)
+    notice('Tap play to start the audio.')
+  }finally{if(pendingPlay===attempt)pendingPlay=null}
 }
 function jump(n){
   if(($('narrate')?.open||$('conversation')?.open))return
@@ -266,6 +310,7 @@ function jump(n){
   const to=Math.max(0,Math.min(duration(),n))
   if(to>=duration()){finish();return}
   if(!playingView)showSession(true)
+  if(mix?.track)streamSeek=to
   audio.currentTime=to;update(to);controls()
 }
 function finish(){
@@ -275,11 +320,23 @@ function finish(){
 }
 play.onclick=()=>audio.paused?start():audio.pause()
 audio.onplay=()=>{showSession(true);controls();update(audio.currentTime)}
-audio.onpause=controls
+audio.onpause=()=>{clearTimeout(streamTimer);controls()}
 audio.onended=finish
-audio.onwaiting=()=>{if(!audio.paused)play.classList.add('busy')}
-audio.onplaying=audio.oncanplay=()=>{if(ready)play.classList.remove('busy')}
-audio.onerror=()=>{if(audio.getAttribute('src'))failed()}
+audio.onseeked=()=>{
+  // Some media hosts silently clamp an unbuffered seek to zero. Prefer
+  // a seekable local mix over replaying the wrong passage.
+  if(!mix?.track||streamSeek===null||audio.seeking)return
+  if(Math.abs(audio.currentTime-streamSeek)>.5)return recoverStream(!audio.paused)
+  streamSeek=null
+}
+audio.onwaiting=()=>{if(!audio.paused){play.classList.add('busy');watchStream()}}
+audio.oncanplay=()=>{if(ready)play.classList.remove('busy')}
+audio.onplaying=()=>{clearTimeout(streamTimer);audio.oncanplay()}
+audio.onerror=()=>{
+  if(!audio.error||!audio.getAttribute('src'))return
+  if(mix?.track)return recoverStream(!audio.paused||pendingPlay?.serial===requested)
+  failed()
+}
 audio.ontimeupdate=()=>{if(ready&&!dragging&&!complete&&playingView)update(audio.currentTime)}
 $('prev').onclick=()=>jump(progress-10)
 $('next').onclick=()=>jump(progress+10)
@@ -295,6 +352,7 @@ $('seek').oninput=e=>{dragging=true;if(!playingView)showSession(true);update(+e.
 $('seek').onchange=e=>{dragging=false;jump(+e.target.value)}
 $('seek').onpointercancel=()=>{dragging=false;update(audio.currentTime)}
 document.addEventListener('keydown',e=>{
+  if(globalThis.FloviatePerf?.open)return
   if(($('narrate').open||$('conversation')?.open)||panel.open||shelf.open||$('welcome').open||$('composePanel')?.open||e.target.closest('input,select,textarea,#builder')||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play.click()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();jump(progress+(e.key==='ArrowLeft'?-10:10))}
