@@ -1,5 +1,5 @@
-// Only locally bundled clips can be previewed, saved or mixed. The named
-// voices each performed the same three lines per feeling for comparison.
+// Only allowlisted keys can load prerecorded audio. A device reply always
+// stays a structured value and never becomes an asset path.
 const ConversationLibrary = (() => {
   const collections = {
     relief: {
@@ -29,9 +29,16 @@ const ConversationLibrary = (() => {
       }
     }
   }
+  function isDevice(x){
+    return x?.kind==='device' && typeof x.feel==='string' && Object.hasOwn(collections,x.feel) &&
+      typeof x.text==='string' && x.text.trim().length>0 && x.text.length<=280 &&
+      typeof x.voice==='string' && !!x.voice && typeof x.name==='string' && !!x.name &&
+      Number.isFinite(x.rate) && x.rate>=.75 && x.rate<=1.25
+  }
   return {
-    has:key=>clips.has(key),
-    get:key=>clips.get(key),
+    isDevice,
+    has:key=>clips.has(key)||isDevice(key),
+    get:key=>isDevice(key)?key:clips.get(key),
     prompt:feel=>collections[feel].prompt,
     choices:(feel,voice)=>[...clips.values()].filter(x=>x.feel===feel&&x.voice===voice),
     voices

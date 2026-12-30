@@ -96,7 +96,7 @@ const ConversationAudio = (() => {
     if (ambience && !['rain','lake','snow'].includes(place)) throw Error('Choose a background sound.')
     const queue = turns.map(turn => {
       if (!turn?.blob?.size) throw Error('Add your voice to each exchange.')
-      if (typeof turn.reply!=='string' || !ConversationLibrary.has(turn.reply)) throw Error('Choose a reply for each exchange.')
+      if (!ConversationLibrary.has(turn.reply)) throw Error('Choose a reply for each exchange.')
       return {blob:turn.blob,reply:turn.reply}
     })
     const bed = ambience ? background(await sound(place,signal)) : null
@@ -141,7 +141,14 @@ const ConversationAudio = (() => {
       if (index) await append(pause)
       await line(index,'me',await recording(blob,signal))
       await append(pause)
-      await line(index,'reply',measure(await sound(reply,signal)))
+      if (ConversationLibrary.isDevice(reply)) {
+        // Leave a stretch of background for live speech. The player follows
+        // the real end event, shortening or holding this slot as needed.
+        const start = written/rate
+        const seconds = Math.min(45,1+Math.max(reply.text.length/11,reply.text.split(/\s+/).length*.45)/reply.rate)
+        await append(Math.round(seconds*rate))
+        cues.push({start,end:written/rate,turn:index,role:'reply',speech:reply})
+      } else await line(index,'reply',measure(await sound(reply,signal)))
     }
     await append(2*rate,null,true)
     check(signal)
