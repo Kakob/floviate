@@ -1,0 +1,330 @@
+// Camera steering for the flight simulator. No frames or landmarks leave this page.
+// All model and runtime assets are same-origin and lazy-loaded after permission.
+const assets = new URL('./hand/', import.meta.url)
+const clamp = (x, min, max) => Math.max(min, Math.min(x, max))
+const cancelError = () => new DOMException('Camera closed.', 'AbortError')
+let current = null
+let creating = Promise.resolve()
+
+// Mirror only the preview's x axis. MediaPipe z is relative to the wrist,
+// decreasing toward the lens and scaled like x. Avoid global image position
+// for steering. Both the offsets and the baselines scale with the palm.
+// Margins refer to the mirrored preview. They are only for framing and
+// confidence. Moving the whole hand across the picture never steers it.
+function margin(p){
+  return Math.min(p.x,1-p.x,p.y,1-p.y)
+}
+function guideBack(points,previous){
+  const tips=[0,4,8,12,16,20].map(i=>points[i]).filter(p=>!p.missing)
+  const distances={
+    right:Math.min(...tips.map(p=>p.x)),
+    left:Math.min(...tips.map(p=>1-p.x)),
+    down:Math.min(...tips.map(p=>p.y)),
+    up:Math.min(...tips.map(p=>1-p.y))
+  }
+  const nearest=Object.keys(distances).reduce((a,b)=>distances[a]<distances[b]?a:b)
+  // Keep the arrow steady when a fingertip is near a corner.
+  if(previous && distances[previous]<.115 && distances[previous]<distances[nearest]+.035)return previous
+  return distances[nearest]<.075?nearest:''
+}
+function measure(hand, aspect, history) {
+  if(!hand || hand.length!==21)return null
+  const points=Array.from(hand,p=>p && [p.x,p.y,p.z].every(Number.isFinite)?
+    {x:1-p.x,y:p.y,z:p.z}:null)
+  // Never use invented coordinates for steering. A missing thumb landmark
+  // can still use its nearest parent for drawing a shortened skeleton.
+  for(let i=0;i<points.length;i++){
+    if(points[i])continue
+    if(i<1||i>4)return null
+    points[i]={...points[i-1],missing:true}
+  }
+  const distance = (a,b) => Math.hypot(points[a].x-points[b].x,(points[a].y-points[b].y)/aspect)
+  const width=distance(5,17), length=distance(0,9), size=Math.max(width,length)
+  const across=points[5].x-points[17].x, up=(points[0].y-points[9].y)/aspect
+  // Require a real, visible palm. A lost palm must still pause the flight.
+  if(size*aspect<.04 || Math.abs(across)<size*.24 || up<size*.28 ||
+     [0,5,9,13,17].filter(i=>margin(points[i])>=0).length<3)return null
+  const side=across>0?'left':'right', prev=history[side]
+  const z=i=>points[i].z
+  const bank=(a,b)=>Math.atan2(z(a)-z(b),Math.max(width*.8,distance(a,b)))*Math.sign(across)
+  const roll=bank(17,5)
+  // Fade the thumb's contribution BEFORE it leaves the picture. Outside
+  // the frame its depth can be speculative and easily mimic a hard turn.
+  const quality=i=>points[i].missing||Math.abs(z(i)-z(0))>2.4*size?0:
+    clamp((margin(points[i])-.025)/.065,0,1)
+  const thumb=Math.min(quality(3),quality(4))
+  const pinch=thumb>0 && quality(8)>0 && distance(4,8)/size < (prev?.pinch ? .46 : .28)
+  const edgeWeight=Math.min(thumb,quality(19),quality(20))
+  const edge=edgeWeight?(bank(19,3)+bank(20,4))/2:roll
+  const tilt=(a,b)=>Math.atan2((z(a)+z(b))/2-z(0),(distance(a,0)+distance(b,0))/2)
+  const pitch=.48*tilt(9,13)+.52*tilt(12,16)
+  const edgeHint=guideBack(points,prev?.edgeHint)
+  return {points,side,pinch,roll,edge,edgeWeight,edgeHint,pitch,size}
+}
+
+function response(delta, sensitivity) {
+  const t=clamp((Math.abs(delta)-.035/Math.sqrt(sensitivity))*sensitivity/.24,0,1)
+  return Math.sign(delta)*t*(.78+.22*t)
+}
+
+function steering(options) {
+  let neutral={}, lastTime=0, last=null, history={}, single=null
+  const dual=()=>options.count!==1
+  return {
+    center(frames=[]) {
+      if (!last?.complete || last.pinch || performance.now()-lastTime>420) return false
+      neutral={}
+      for (const h of last.hands) {
+        // Median of the steady calibration window limits single-frame jitter.
+        const window=frames.flat().filter(f=>f.side===h.side)
+        const median=k=>window.length?window.map(f=>f[k]).sort((a,b)=>a-b)[Math.floor(window.length/2)]:h[k]
+        const reliable=(window.length?window:[h]).filter(f=>f.edgeWeight>.5)
+        const edge=reliable.map(f=>f.edge).sort((a,b)=>a-b)[Math.floor(reliable.length/2)]
+        neutral[h.side]={roll:median('roll'),edge,pitch:median('pitch')}
+        h.x=h.y=0
+      }
+      last.x=last.y=0
+      single=dual()?null:last.hands[0].side
+      return true
+    },
+    read(list,aspect,time) {
+      const found={}
+      for(const hand of list){
+        const h=measure(hand,aspect,history)
+        if(h && (!found[h.side] || h.size>found[h.side].size))found[h.side]=h
+      }
+      let hands=Object.values(found)
+      if(!dual())hands=single?hands.filter(h=>h.side===single):hands.sort((a,b)=>b.size-a.size).slice(0,1)
+      const dt=time-lastTime
+      lastTime=time
+      const prior=history
+      history={}
+      if(!hands.length)return last=null
+      const sensitivity=clamp(Number(options.sensitivity)||1,.5,2.5)
+      for(const h of hands){
+        const baseline=neutral[h.side]||h, prev=prior[h.side]
+        // A large lateral correction can make the depth estimator jump
+        // for one frame. Coast through that frame instead of banking.
+        const sliding=prev && (h.edgeHint||prev.edgeHint) &&
+          Math.hypot(h.points[9].x-prev.points[9].x,(h.points[9].y-prev.points[9].y)/aspect)>.27*h.size
+        // After a one-frame detection gap the first depth estimate can
+        // be biased even if the hand is flat. Start level for that sample.
+        const reacquired=!prev&&!!neutral[h.side]
+        const guard=reacquired||(sliding&&!prev.guarded)
+        if(reacquired&&h.edgeHint)h.pinch=false
+        h.guarded=!!guard
+        const blend=guard?0:prev&&dt<420 ? 1-Math.exp(-dt/105) : 1
+        // Ignore thumb-tip displacement during a pinch. Middle and ring
+        // fingers determine pitch independently of the index finger.
+        const roll=h.roll-baseline.roll
+        if(baseline.edge===undefined && h.edgeWeight>.5)baseline.edge=h.edge-roll
+        const adjust=h.pinch||baseline.edge===undefined?0:.32*h.edgeWeight
+        const offset=adjust?roll+adjust*(h.edge-baseline.edge-roll):roll
+        const gain=h.edgeHint?sensitivity*.85:sensitivity
+        const x=response(offset,gain), y=response(h.pitch-baseline.pitch,gain)
+        h.x=(prev?.x||0)*(1-blend)+x*blend
+        h.y=(prev?.y||0)*(1-blend)+y*blend
+        h.boost=Number(h.pinch)
+        history[h.side]=h
+      }
+      const complete=hands.length===(dual()?2:1)
+      const mix=k=>complete?clamp(hands.reduce((s,h)=>s+h[k],0)*(dual()?.68:1),-1,1):0
+      return last={hands,complete,edgeHint:dual()?'':hands[0].edgeHint,x:mix('x'),y:mix('y'),pinch:hands.some(h=>h.pinch),
+        boost:complete?hands.reduce((s,h)=>s+h.boost,0)/hands.length:0,
+        wings:dual()&&complete?{left:history.left,right:history.right}:null}
+    }
+  }
+}
+
+export function recalibrate(frames) {
+  return current?.steering.center(frames) ?? false
+}
+
+// The SDK loads a global wasm factory. Serialize graph creation if the camera
+// is toggled off and on while the previous local model is still being prepared.
+function createTracker(signal, solo) {
+  const startup = creating.then(async () => {
+    if (signal.aborted) throw cancelError()
+    const { FilesetResolver, HandLandmarker } = await import('./hand/vision.js')
+    const files = await FilesetResolver.forVisionTasks(assets.href.slice(0, -1))
+    const response = await fetch(new URL('hand_landmarker.task', assets), {signal})
+    if (!response.ok) throw Error('Missing camera model')
+    const modelAssetBuffer = new Uint8Array(await response.arrayBuffer())
+    if (signal.aborted) throw cancelError()
+    const tracker = await HandLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetBuffer, delegate: 'CPU' },
+      runningMode: 'VIDEO',
+      numHands: solo ? 1 : 2,
+      minHandDetectionConfidence: .52,
+      minHandPresenceConfidence: .52,
+      minTrackingConfidence: .5
+    })
+    if (signal.aborted) {
+      tracker.close()
+      throw cancelError()
+    }
+    return tracker
+  })
+  creating = startup.then(() => {}, () => {})
+  return startup
+}
+
+function cameraMessage(error) {
+  switch (error.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'Allow camera access in browser settings, then try again.'
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'No camera found. Try touch controls.'
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'Camera busy. Close other camera apps and try again.'
+    default:
+      return 'Camera unavailable. Open in Safari or Chrome, or use touch.'
+  }
+}
+
+export async function startHands(video, onData, onStatus = () => {}, signal, onError = () => {}, options = {}, solo = false) {
+  if (signal?.aborted) throw cancelError()
+  current?.stop()
+  const lifetime = new AbortController()
+  const state = { steering: steering(options), stop }
+  current = state
+  let stream, tracker, raf, timeout, started = false, rejectStopped
+  const interruption = new Promise((_, reject) => { rejectStopped = reject })
+  const stopped = () => lifetime.signal.aborted
+  const stopTracks = media => media?.getTracks().forEach(track => track.stop())
+
+  function stop(error = cancelError()) {
+    if (stopped()) return
+    lifetime.abort()
+    signal?.removeEventListener('abort', cancel)
+    window.removeEventListener('pagehide', closePage)
+    clearTimeout(timeout)
+    cancelAnimationFrame(raf)
+    if (current === state) current = null
+    stream?.getVideoTracks()[0]?.removeEventListener('ended', lost)
+    stopTracks(stream)
+    if (stream && video.srcObject === stream) {
+      video.pause()
+      video.srcObject = null
+    }
+    try { tracker?.close() } catch {}
+    stream = tracker = null
+    rejectStopped(error)
+    if (error.name !== 'AbortError') {
+      onStatus(error.message)
+      if (started) {
+        onData(null)
+        onError(error)
+      }
+    }
+  }
+  function cancel() { stop() }
+  function closePage() { stop(Error('Camera closed. Enable it again to fly.')) }
+  function lost() { stop(Error('Camera disconnected. Reconnect or use touch.')) }
+  signal?.addEventListener('abort', cancel, { once: true })
+  window.addEventListener('pagehide', closePage, { once: true })
+
+  async function start() {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw Error('Camera unavailable here. Open in Safari or Chrome, or use touch.')
+    }
+    onStatus('Allow front camera access')
+    video.playsInline = true
+    video.muted = true
+    video.autoplay = true
+    let granted
+    try {
+      granted = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: {ideal: 'user'},
+          // Ask for the full selfie frame in solo mode, avoiding a narrow
+          // 16:9 crop when the phone offers a 4:3 stream.
+          width: {ideal: solo?720:960}, height: {ideal: 540},
+          ...(solo?{aspectRatio:{ideal:4/3},resizeMode:{ideal:'none'}}:{}),
+          frameRate: {ideal: 24, max: 30}
+        }
+      })
+    } catch (error) {
+      throw Error(cameraMessage(error))
+    }
+    // Permission prompts can outlive the entire setup dialog.
+    if (stopped()) {
+      stopTracks(granted)
+      throw cancelError()
+    }
+    stream = granted
+    stream.getVideoTracks()[0].addEventListener('ended', lost)
+    video.srcObject = stream
+    onStatus('Loading hand tracking…')
+    timeout = setTimeout(() => stop(Error('Camera setup timed out. Retry or use touch.')), 65000)
+    try {
+      await video.play()
+    } catch {
+      throw Error('Camera could not play. Retry in Safari or Chrome.')
+    }
+    if (stopped()) throw cancelError()
+    try {
+      const result = await createTracker(lifetime.signal,solo)
+      if (stopped()) {
+        result.close()
+        throw cancelError()
+      }
+      tracker = result
+    } catch {
+      throw Error('Hand tracking could not load. Check your connection or use touch.')
+    }
+
+    // Start the session only after a real video frame has passed through the
+    // graph. This catches camera/GL failures before the game begins.
+    return new Promise((resolve) => {
+      let lastMediaTime = -1, nextTime = 0, lastFrame = performance.now()
+      function readFrame() {
+        if (stopped()) return
+        const now = performance.now()
+        if (document.hidden) lastFrame = now
+        else if (now >= nextTime) {
+          if (video.readyState >= 2 && video.videoWidth && video.videoHeight && video.currentTime !== lastMediaTime) {
+            lastMediaTime = video.currentTime
+            lastFrame = now
+            let result
+            try {
+              result = tracker.detectForVideo(video, now)
+            } catch {
+              stop(Error('Hand tracking is unavailable. Retry or use touch.'))
+              return
+            }
+            // Always leave a render frame after a slow inference.
+            const detected = performance.now()
+            nextTime = detected + clamp(58 - (detected-now), 16, 58)
+            const pose = state.steering.read(result.landmarks, video.videoWidth / video.videoHeight, detected)
+            if (!started) {
+              clearTimeout(timeout)
+              started = true
+              onStatus(solo?'Show one palm':'Show your palms')
+              resolve()
+            }
+            onData(pose)
+          } else if (now - lastFrame > 7500) {
+            lost()
+            return
+          } else if (now - lastFrame > 350) {
+            onData(null)
+            nextTime = now + 80
+          }
+        }
+        if (!stopped()) raf = requestAnimationFrame(readFrame)
+      }
+      raf = requestAnimationFrame(readFrame)
+    })
+  }
+  try {
+    await Promise.race([start(), interruption])
+  } catch (error) {
+    stop(error)
+    throw error
+  }
+}

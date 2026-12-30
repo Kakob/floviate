@@ -67,6 +67,29 @@ node tests/coming-home/replay-audio.cjs
 node tests/coming-home/fades.cjs --recordings
 ```
 
+## Flight meditation
+
+[Fly on Floviate](https://app.floviate.com/flight/) or open [Flight meditation locally](http://localhost:3004/coming-home/flight/index.html) with the web dev server running. The Coming Home header and welcome screen also link to the practice.
+
+Choose **Fly with one hand** and calibrate with your palm facing the camera. Bring either edge of your hand closer to turn, your wrist closer to climb or your fingertips closer to dive. Pinch to boost. An arrow helps you move back into view. If your thumb slips out of frame, the visible palm and knuckles can still steer. If the camera loses your hand, a soft cue and an on-screen hint help you return.
+
+Camera steering requires HTTPS or localhost and uses MediaPipe on the device. Camera frames stay in the browser. Choose **Fly with touch** to skip the camera or to test over plain HTTP on a phone.
+
+The three-minute practice has 11 golden rings. Each plays its own note when you fly through it. With sound and ring notes on, reach at least one ring and choose **Play my melody** at the end. Missed rings between hits become rests. You can also continue in free flight or try the ring challenge.
+
+### Flight development
+
+Edit the modules in [the flight directory](web/public/coming-home/flight/). Run `node scripts/build-flight.cjs` from the repository root and commit the generated `guided-flight.js` alongside those edits. The [tracking notices](web/public/coming-home/flight/hand/NOTICES.txt) identify the bundled model and WebAssembly files.
+
+Run these checks from the repository root with Node.js 22 or newer. They use simulated camera frames and audio playback.
+
+```bash
+node scripts/build-flight.cjs --check
+for suite in tests/coming-home/ig-*.cjs; do
+  node "$suite" || exit 1
+done
+```
+
 ## Language of Light
 
 Choose **Compose with light** on the **I Got It** library card or its meditation setup page. With the dev server running, you can also [open the light composer directly](http://localhost:3004/language-of-light/index.html).

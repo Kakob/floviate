@@ -1,0 +1,14 @@
+Camera steering uses the following locally served files, only when enabled.
+
+MediaPipe Tasks Vision, Copyright Google LLC / The MediaPipe Authors
+Apache License 2.0 (LICENSE.txt).
+https://github.com/google-ai-edge/mediapipe
+https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.21.tgz
+vision.js is vision_bundle.mjs with a .js extension for static server support.
+vision_wasm_* are the corresponding WebAssembly runtime files.
+
+Hand Landmarker (float16, v1)
+Google MediaPipe hand detector and hand landmarks detector
+https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA-256 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1

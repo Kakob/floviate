@@ -1,0 +1,64 @@
+#sheet:has(#rig) #body, [data-state=setup] #content:has(#rig){display:block}
+#sheet:has(#rig) #crest,#panel:has(#rig) .crest{display:none}
+#rig{display:grid;align-items:center;gap:16px;line-height:1.4}
+#rig .sight,#rig .tuning{display:grid;gap:10px;align-items:center;min-width:0}
+#rig #preview,#trackingHere{display:grid;place-items:center}
+#rig #preview{grid-area:auto;width:100%;height:clamp(120px,24dvh,216px);margin:0;background:#041322;border-color:#fff4}
+#rig #preview::before{display:none}
+#rig #camState{grid-area:auto;color:var(--gold);font-size:.98rem}
+#rig small{color:#c8d6e5;font-size:.82rem}
+#rig .holdLine{height:4px;background:#ffffff19;overflow:hidden;border-radius:3px}
+#holdProgress{display:block;height:100%;width:0;background:linear-gradient(90deg,#75fff1,#ffe191);transition:width .1s}
+#rig .toggleRig{display:flex;background:#03102488;border:1px solid #ffffff2b;padding:3px;border-radius:40px}
+#rig .toggleRig button{flex:1;background:transparent;color:#f6f8ff;min-height:40px;font-size:.93rem;padding:0 6px}
+#rig .toggleRig button[aria-pressed=true]{background:#f8e4ae21;color:var(--gold);box-shadow:inset 0 0 0 1px #f8e4ae52}
+#rigHint{color:#ebeff8;font-size:.96rem;text-wrap:pretty}
+#rig label{display:flex;justify-content:space-between;align-items:center;font-size:.92rem;font-weight:bold}
+#rig output{color:var(--gold);font-variant-numeric:tabular-nums}
+#rig input{accent-color:var(--gold);width:100%;height:30px;cursor:pointer;margin:-8px 0 -5px;touch-action:pan-y}
+#rig #start,#rig #instead{width:100%;font-size:1rem;min-height:46px;padding:7px 9px}
+#rig #start:disabled{opacity:.85}
+#rig #instead{color:#f7f9ff;background:transparent;min-height:40px}
+@media (orientation:landscape) and (min-width:550px){
+ #sheet:has(#rig),[data-state=setup] #panel:has(#rig){width:min(94vw,740px);max-width:100%;padding:15px 24px}
+ #rig{grid-template-columns:1.08fr 1fr;gap:24px}
+ #rig #preview{height:clamp(120px,45dvh,237px)}
+ #rig .tuning,#rig .sight{gap:8px}
+ #rig .sight{align-self:center}
+ #sheet:has(#rig) #heading,#panel:has(#rig) #heading{font-size:1.55rem;margin:0 auto 11px}
+ #mini,#trackingHere{width:min(17vw,138px);height:clamp(58px,19dvh,91px)}
+ #coach{left:min(18vw,146px);right:min(18vw,146px)}
+}
+@media (orientation:landscape) and (max-height:400px){
+ #sheet:has(#rig),[data-state=setup] #panel:has(#rig){padding:10px 20px}
+ #rig .tuning,#rig .sight{gap:6px}
+ #rigHint,#rig .toggleRig button{font-size:.88rem}
+ #rig #start{min-height:40px}
+ #rig #instead{min-height:36px}
+ #rig .toggleRig button{min-height:36px}
+}
+
+#rig .soloRig{font-size:1.06rem;color:var(--gold);letter-spacing:.015em}
+
+/* Replace the coaching line in place, keeping the sky and rings clear. */
+#trackingHint:empty,#app[data-tracking="lost"] #cue{display:none}
+#trackingHint{color:#ffeab6;background:#111d33f0;border:1px solid #ffe5a478;
+  padding:9px 16px;border-radius:22px;font-size:.98rem;line-height:1.32;text-wrap:balance}
+#mini{transition:border-color .2s,box-shadow .2s}
+#app[data-tracking="lost"] #mini{border-color:#ffe4a4;box-shadow:0 0 0 2px #ffe4a46b,0 0 16px #ffd88c30}
+#rig .chimeOption{justify-content:center;gap:9px;font-size:.9rem;font-weight:400;cursor:pointer;min-height:40px}
+#rig #chimeSetting{width:18px;height:18px;flex-shrink:0;margin:0}
+@media(max-height:560px) and (orientation:landscape){
+ #trackingHint{font-size:.93rem;padding:7px 13px}
+ #rig #preview{height:clamp(86px,calc(100dvh - 224px),203px)}
+ #rig .chimeOption{font-size:.85rem;min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){#mini{transition:none}}
+
+/* Keep drift guidance within the mirrored preview, away from the hoops. */
+#mini[data-drift]::after{content:attr(data-drift);position:absolute;z-index:1;display:grid;place-items:center;line-height:1;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:#0b183be8;color:#ffe6a7;border:1px solid #ffd785;box-shadow:0 1px 10px #1723428c;width:31px;height:31px;border-radius:50%;font:700 22px/1 system-ui}
+#mini[data-drift=""]::after{display:none}
+#mini[data-move="left"]::after{left:18px}
+#mini[data-move="right"]::after{left:calc(100% - 18px)}
+#mini[data-move="up"]::after{top:18px}
+#mini[data-move="down"]::after{top:calc(100% - 18px)}
