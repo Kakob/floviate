@@ -192,17 +192,31 @@ function originalCues(p){
   ]
 }
 
-const cache=new Map()
-let decoder
+// Keep recently decoded public clips for edits without retaining a library
+// of full-length PCM buffers. A 3-minute stereo master alone is ~35 MB.
+const cache=new Map(), maxDecodedBytes=40*1024*1024
+let decoder, decodedBytes=0
 async function loadPart(name){
   if(!decoder)decoder=reader()
   if(cache.has(name)){
-    const value=cache.get(name);cache.delete(name);cache.set(name,value);return value
+    const entry=cache.get(name)
+    cache.delete(name);cache.set(name,entry)
+    return entry.promise
   }
-  const promise=decoded(name.endsWith('.mp3')?name:'sounds/'+name+'.mp3',decoder)
-  cache.set(name,promise)
-  if(cache.size>74)cache.delete(cache.keys().next().value)
-  try{return await promise}catch(e){cache.delete(name);throw e}
+  const entry={promise:decoded(name.endsWith('.mp3')?name:'sounds/'+name+'.mp3',decoder),bytes:0}
+  cache.set(name,entry)
+  try{
+    const clip=await entry.promise
+    entry.bytes=clip.length*clip.numberOfChannels*4
+    decodedBytes+=entry.bytes
+    for(const [key,old] of cache){
+      if(cache.size<=74&&decodedBytes<=maxDecodedBytes)break
+      if(!old.bytes)continue // Keep in-flight requests shared.
+      cache.delete(key)
+      decodedBytes-=old.bytes
+    }
+    return clip
+  }catch(e){cache.delete(name);throw e}
 }
 
 // Saved visits keep the original arrangement and any personal audio on this device.

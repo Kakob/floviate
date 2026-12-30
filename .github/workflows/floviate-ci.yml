@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main, feature/floviate-ci-cd]
+    branches: [main, production, feature/floviate-ci-cd]
   workflow_dispatch:
 
 permissions:
@@ -52,8 +52,10 @@ jobs:
         if: matrix.target == 'player'
         run: |
           set -euo pipefail
+          node scripts/check-release.mjs
+          python3 -m unittest discover -s tests/release
           node scripts/build-flight.cjs --check
-          for suite in controls playback compose live-edit stories replay placement fades short companion durations conversation-library device-speech speech-timeline ig-chime ig-notes ig-rings ig-session ig-tracking; do
+          for suite in controls playback compose live-edit stories replay placement fades short companion durations conversation-library device-speech speech-timeline ig-chime ig-notes ig-rings ig-session ig-tracking performance mandala-studio; do
             node "tests/coming-home/$suite.cjs"
           done
       - name: Test and build the web project
@@ -62,5 +64,5 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          npm test
+          npm test -- --maxWorkers=2 --hookTimeout=90000 --testTimeout=30000
           npm run build

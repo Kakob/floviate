@@ -11,6 +11,17 @@ const world=new World($('world')),sheet=$('sheet'),guide=$('guide'),wind=$('wind
 const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
 const put=(id,msg)=>{if($(id).textContent!==msg)$(id).textContent=msg}
 const app=$('app')
+const monitor=globalThis.FloviatePerf
+function setGraphics(){
+  world.detail=monitor?.detail||0
+  world.budget=monitor?.dpr||2
+  world.resize()
+}
+if(monitor){setGraphics();monitor.onChange(setGraphics)}
+const perfButton=()=>monitor?button('flightStats','Performance'):''
+function bindStats(){
+  if(monitor&&$('flightStats'))$('flightStats').onclick=monitor.show
+}
 let mode='start',type='guided',camera=false,sound=true,p=reset(true),tracker=observe()
 let elapsed=0, prior=-1, missing=0, frozen=false, dismiss, timer=0, soundEpoch=0
 let previousTime=performance.now()
@@ -28,7 +39,7 @@ let steady=0, chimeArmed=true, lastChime=-Infinity
 const lossGrace=.8, rearmAfter=2, minChimeGap=6000
 const guided=()=>type==='guided'
 const names={guided:'Internal Gymnastics',free:'Free flight',rings:'Ring trail'}
-const floviate='<a class="simpleBtn" href="../index.html">Back to Floviate</a>'
+const floviate='<a class="simpleBtn" href="../">Back to Floviate</a>'
 const button=(id,label,style='smallBtn')=>'<button id="'+id+'" class="'+style+'">'+label+'</button>'
 const pair=(b,c)=>'<div class="pair">'+b+c+'</div>'
 
@@ -91,6 +102,7 @@ function syncSound(){
   const run=soundEpoch
   const media=guided()?guide:wind
   if(guided() && Math.abs(guide.currentTime-elapsed)>.12)guide.currentTime=elapsed
+  if(guided())monitor?.playRequest?.()
   media.play().catch(()=>{
     if(run!==soundEpoch)return
     sound=false
@@ -112,6 +124,7 @@ $('sound').onclick=()=>{
 }
 
 function state(next){
+  monitor?.suspend()
   mode=next
   app.dataset.state=next
   app.dataset.flight=type
@@ -218,6 +231,7 @@ function launch(){
   else readyNotes()
   closeSheet()
   if(!guided())notice(type==='free'?'Free flight · Explore at your own pace':'Steer through the gold rings',3)
+  nextDraw=0
   previousTime=performance.now()
   updateHud({x:0,y:0,boost:false})
   syncSound()
@@ -238,7 +252,7 @@ function pause(message){
     pair(button('learn','How to fly'),button('restart','Restart'))+
     (guided()?button('free','Go to free flight'):button('guided','Start meditation'))+
     (type!=='free'?button('toggleNotes','Ring notes'):'')+
-    button('quit','End session','simpleBtn'),()=>resume(camera))
+    perfButton()+button('quit','End session','simpleBtn'),()=>resume(camera))
   if(type!=='free'){
     const toggle=$('toggleNotes')
     function refresh(){
@@ -252,6 +266,7 @@ function pause(message){
     }
     refresh()
   }
+  bindStats()
   $('resume').onclick=dismiss
   $('swap').onclick=()=>resume(!camera)
   $('learn').onclick=()=>help(true)
@@ -274,7 +289,8 @@ function finish(){
     (sound&&notesOn?melodyMarkup(played):'')+
     button('free','Free flight','primary')+
     button('rings',guided()?'Try the 10-ring challenge':'Try the rings again','secondary')+
-    button('again',guided()?'Repeat meditation':'Back to meditation')+floviate,home)
+    button('again',guided()?'Repeat meditation':'Back to meditation')+perfButton()+floviate,home)
+  bindStats()
   if(sound&&notesOn&&played.some(Boolean))stopReplay=connectMelody(played)
   $('free').onclick=()=>begin('free',camera)
   $('rings').onclick=()=>begin('rings',camera)
@@ -310,7 +326,9 @@ function updateHud(steer){
     Math.round(p.y)+' m · '+Math.round(p.speed*3.6)+' km/h')
 }
 
+let elapsedHud=0
 function tick(delta){
+  elapsedHud+=delta
   const sample=input(camera)
   // The final spoken cue explicitly asks the flyer to rest their hand.
   // The first eleven cues all have a ring, including the opening glide.
@@ -369,8 +387,13 @@ function tick(delta){
     world.flash(true)
   }
   if(p.done){finish();return}
-  updateHud(steer)
+  // Screen text changes much less often than the world. Keep steering and ring physics at full speed.
+  if(elapsedHud>=.066||indexChanged()){
+    updateHud(steer)
+    elapsedHud=0
+  }
 }
+function indexChanged(){return guided()&&stepAt(elapsed)!==prior}
 
 function leave(){
   if(mode==='flying')pause()
@@ -380,12 +403,19 @@ function leave(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
 window.addEventListener('pagehide',leave)
 bindControls(()=>mode==='flying'&&!camera,()=>{if(mode==='flying')pause()},()=>world.resize())
-let slowFrames=0
+let slowFrames=0, nextDraw=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(document.hidden || !world.w)return
-  if(mode!=='flying' && now-previousTime<(mode==='start'?33:500))return
-  if(mode==='flying'){
+  if(document.hidden || !world.w || monitor?.open)return
+  if(mode!=='flying' && now-previousTime<(mode==='start'?49:500))return
+  if(mode==='flying'&&monitor){
+    // Limit drawing without accumulating drift on 60, 90 and 120 Hz displays.
+    const period=1000/monitor.rate
+    if(now+1<nextDraw)return
+    nextDraw=nextDraw && now-nextDraw<period ? nextDraw+period : now+period
+    if(!frozen)monitor.frame(now)
+    else monitor.suspend()
+  }else if(mode==='flying'){
     slowFrames=now-previousTime>49?slowFrames+1:Math.max(0,slowFrames-2)
     if(slowFrames>=12 && world.res>.72){
       world.budget=Math.max(.70,world.res*.76)
@@ -396,6 +426,7 @@ function frame(now){
   const dt=clamp((now-previousTime)/1000,0,1)
   previousTime=now
   if(mode==='flying')tick(dt)
+  if(frozen)return
   world.draw(p,Math.min(.10,dt),mode==='flying'&&!frozen,mode==='start'||(!p.time&&mode!=='flying'))
 }
 requestAnimationFrame(frame)

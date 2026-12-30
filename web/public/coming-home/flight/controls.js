@@ -57,7 +57,7 @@ export function bindControls(canSteer,pause,resize){
   }
   const codes=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space']
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||el('sheet').open)return
+    if(e.metaKey||e.ctrlKey||e.altKey||el('sheet').open||globalThis.FloviatePerf?.open)return
     if(['KeyP','Escape'].includes(e.code)&&!e.repeat){pause();return}
     if(canSteer()&&codes.includes(e.code)){
       if(e.code==='Space'&&document.activeElement?.matches('button:not(#boost)'))return

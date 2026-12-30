@@ -38,3 +38,21 @@ function startIntro(){
   $('toIntro').onclick=backToIntro
   install(introVisit(feel,minutes,{cc:settings?.cc??prefs.cc}),{history:false})
 }
+
+// Keep the full playback score and preview cuts in the manifest. Any change
+// to the source tracks, placement, gains, silence or timing bypasses a stale
+// recording. Recording IDs and user-authored lines never become asset URLs.
+function introScore(t) {
+  return [t.place, t.total, t.parts.map(x=>[x.kind,x.start,x.seconds,x.tracks]), t.excerpts]
+}
+function recordedIntro(p, t) {
+  if (typeof introAudio==='undefined' || hasNote(p) || p.pieces?.some(customContent)) return null
+  const key = p.feel+'-'+t.total
+  const record = introAudio[key]
+  if (!record || JSON.stringify(record.score)!==JSON.stringify(introScore(t))) return null
+  const base = 'intro-audio/'+key
+  return {
+    track:base+'.mp3', preview:base+'-preview.mp3',
+    wave:record.wave, brief:record.brief
+  }
+}

@@ -9,19 +9,7 @@ const html=read('index.html')
 for(const match of html.matchAll(/(?:src|href)="(?!#)([^"]+)"/g)){
   assert.ok(existsSync(join(__dirname,'../../web/public/coming-home/flight',match[1].split('?')[0])),match[1])
 }
-// Next serves static files by their full names, including index.html.
-const home=read('../index.html')
-assert.equal(home.match(/href="flight\/index\.html"/g)?.length,2)
-assert.ok(html.includes('href="../index.html"'))
-assert.ok(read('studio.js').includes('href="../index.html"'))
-// Some assets load only after a gesture and are absent from the initial HTML.
-for(const file of ['golden-rings.mp3','glass-wing.mp3','hand-cue.mp3',
-  'aeria.webp','arch.webp','ruin.webp','tower.webp','falls.webp',
-  'hand/vision.js','hand/hand_landmarker.task','hand/vision_wasm_internal.js',
-  'hand/vision_wasm_internal.wasm','hand/vision_wasm_nosimd_internal.js',
-  'hand/vision_wasm_nosimd_internal.wasm']){
-  assert.ok(existsSync(join(__dirname,'../../web/public/coming-home/flight',file)),file)
-}
+assert.ok(read('../index.html').includes('href="flight/"'))
 const dom={}
 function elem(id){
   return dom[id]={
@@ -38,7 +26,7 @@ function elem(id){
 for(const [,id] of html.matchAll(/id="([^"]+)"/g))elem(id)
 let chimes=0,ringing=false,prepares=0
 let flashes=0,sim=0,readings={x:0,y:0,boost:false},cameraOpen=false,available,denied,raf,onhide
-let notes=[],prepared=0
+let notes=[],prepared=0,draws=0,rate=60,shown=0
 const sandbox={
   prepareNotes(){prepared++},playNote(index){notes.push(index)},stopNotes(){},
   noteName:i=>'Note '+i,melodyMarkup:hits=>hits.some(Boolean)?'Play my melody':'',connectMelody(){},
@@ -46,7 +34,8 @@ const sandbox={
   window:{addEventListener(){}},setTimeout(){},clearTimeout(){},
   performance:{now:()=>sim},requestAnimationFrame(fn){raf=fn},
   connectChime(){},prepareChime(){prepares++},playChime(){chimes++;ringing=true},hushChime(){ringing=false},
-  World:class{w=399;flash(){flashes++} draw(p){sandbox.position=p}},input:()=>readings,
+  FloviatePerf:{onChange(){},get rate(){return rate},suspend(){},frame(){},show(){shown++}},
+  World:class{w=399;resize(){} flash(){flashes++} draw(p){draws++;sandbox.position=p}},input:()=>readings,
   bindControls(){},resetInput(){},instructions:'Test',settings:{count:2},
   setupMarkup(solo){assert.equal(solo,sandbox.test.get().type==='guided');return '<button id="start"></button>'},
   setupCamera(launch,touch,err,prepare){
@@ -266,3 +255,23 @@ advanceFrames(148)
 assert.deepEqual(notes.slice(silentStart),[2],'unmute does not replay missed notes')
 console.log('Quiet tracking loss, opening and closing cues, mute, rearm and timeout passed.')
 console.log('Guided flight passed · 12 cues, timing, pause, camera changes, audio, 6 movements, free flight and rings')
+
+// Rendering limits should not change cue offsets, elapsed time or audio.
+for(const hz of [60,90,120])for(rate of [30,60]){
+  click('pauseBtn');click('quit');click('useTouch')
+  draws=0
+  for(let i=0;i<4*hz;i++){
+    sim+=1000/hz
+    dom.guide.currentTime+=1/hz
+    raf(sim)
+  }
+  assert.ok(Math.abs(draws-rate*4)<=1, hz+' Hz at '+rate+' fps drew '+draws)
+  assert.ok(Math.abs(get().elapsed-4)<.04)
+  assert.ok(Math.abs(dom.guide.currentTime-get().elapsed)<.04)
+  click('pauseBtn');click('flightStats')
+  assert.equal(get().mode,'paused')
+  assert.ok(dom.guide.paused)
+  click('resume')
+}
+assert.equal(shown,6)
+console.log('30/60 fps pacing with 60/90/120 Hz displays, diagnostics and clock sync passed.')

@@ -1,6 +1,7 @@
 // The light field is drawn directly from the active cue. Each thread has its own
 // phase, so the outer edge can move without stretching a raster image.
 function lightField(canvas) {
+  const monitor=globalThis.FloviatePerf
   const ctx = canvas.getContext('2d', { alpha: false }),
     back = document.createElement('canvas'),
     bg = back.getContext('2d')
@@ -48,7 +49,7 @@ function lightField(canvas) {
     const rect = canvas.getBoundingClientRect()
     w = rect.width
     h = rect.height
-    dpr = min(2, window.devicePixelRatio || 1)
+    dpr = min(monitor?.dpr||2, window.devicePixelRatio || 1)
     if (w < 1 || h < 1) return
     for (const a of [canvas, back]) {
       a.width = Math.round(w * dpr)
@@ -79,15 +80,26 @@ function lightField(canvas) {
     bg.globalCompositeOperation = 'source-over'
     force = true
   }
+  function tune(){
+    fast=(monitor?.detail||0)>0
+    costCount=frameTotal=0
+    resize()
+  }
+  monitor?.onChange(tune)
   new ResizeObserver(resize).observe(canvas)
-  resize()
+  tune()
   function draw(t, cue, progress, playing, reduced) {
+    if(monitor?.open)return
+    reduced=reduced||monitor?.still
+    if(reduced)monitor?.suspend()
     if (reduced && !force && previousKind === cue.kind && energy === cue.intensity / 100) return
-    if (!force && t - last < (playing ? 31 : 48)) return
+    if (!force && t - last < (playing && monitor?.rate!==20 ? 31 : 48)) return
     if (document.hidden || w < 1 || h < 1) return
+    if(!reduced)monitor?.frame(t)
     const t0 = performance.now()
     let delta = min(0.105, (t - last) * 0.001)
     last = t
+    const detail=monitor?.detail||0, lean=detail>=2, minimal=detail>=3
     if (!reduced) clock += delta
     const time = clock,
       k = cue.kind
@@ -136,7 +148,7 @@ function lightField(canvas) {
         L = cx - start,
         span = dir < 0 ? 0.86 : 1.04
       const freq = time * 0.28 + dir * 0.48
-      let count = Math.max(64, Math.floor(L / 4.3))
+      let count = lean ? Math.max(32, Math.floor(L / 8)) : Math.max(64, Math.floor(L / 4.3))
       ctx.save()
       ctx.translate(cx, cy)
       ctx.scale(dir, 1)
@@ -167,7 +179,7 @@ function lightField(canvas) {
         )
       }
       for (let layer of [1, 0]) {
-        const n = fast ? (mobile ? 23 : 39) : mobile ? 32 : 59
+        const n = minimal ? 12 : lean ? 19 : fast ? (mobile ? 23 : 39) : mobile ? 32 : 59
         const shade = layer ? lastColor : base
         for (let j = 0; j < n; j++) {
           let m = j / (n - 1)
@@ -185,7 +197,7 @@ function lightField(canvas) {
           ctx.stroke()
         }
       }
-      const dots = fast ? (mobile ? 780 : 1540) : mobile ? 1350 : 3300
+      const dots = minimal ? 180 : lean ? 420 : fast ? (mobile ? 780 : 1540) : mobile ? 1350 : 3300
       ctx.fillStyle = rgb(mix(base, [255, 245, 255], 0.45))
       for (let i = 0; i < dots; i++) {
         const [u, m, z, s, g] = cloud[i]
@@ -218,8 +230,8 @@ function lightField(canvas) {
     gradient.addColorStop(0.65, rgb(blue))
     gradient.addColorStop(1, rgb(ice))
     ctx.strokeStyle = gradient
-    for (let i = 1; i < 9; i++) {
-      ctx.globalAlpha = 0.027 * amp
+    for (let i = 1; i < 9; i += lean ? 2 : 1) {
+      ctx.globalAlpha = (lean ? .054 : .027) * amp
       ctx.lineWidth = r * (0.08 + 0.076 * i)
       ctx.beginPath()
       ctx.arc(0, 0, r * 0.943, 0, tau)
@@ -227,7 +239,7 @@ function lightField(canvas) {
     }
     ctx.globalAlpha = 1
     spot(ctx, -r * 0.22, -r * 0.25, r, ice, 0.095 * amp)
-    let seg = fast ? 118 : mobile ? 158 : 220,
+    let seg = lean ? 84 : fast ? 118 : mobile ? 158 : 220,
       arr = []
     for (let i = 0; i <= seg; i++) {
       let a = (tau * i) / seg
@@ -240,7 +252,7 @@ function lightField(canvas) {
         cos(7 * a + time * 0.48),
       ])
     }
-    for (let i = 0; i < 74; i += fast ? 2 : 1) {
+    for (let i = 0; i < 74; i += lean ? 3 : fast ? 2 : 1) {
       let m = i / 73,
         q = sin(PI * m),
         spin = m * tau + time * 0.43
@@ -265,7 +277,7 @@ function lightField(canvas) {
     }
     ctx.globalAlpha = 1
     ctx.fillStyle = rgb(bright)
-    for (let i = 0; i < cloud.length; i += fast ? 2 : 1) {
+    for (let i = 0; i < cloud.length; i += minimal ? 8 : lean ? 4 : fast ? 2 : 1) {
       let [u, v, m, s, g] = cloud[i],
         a = u * tau + time * (m - 0.42) * 0.18
       const edge = 0.963 + 0.045 * sin(3 * a + time * 0.75) + 0.035 * sin(4 * a - time * 0.78)
@@ -293,7 +305,7 @@ function lightField(canvas) {
       spot(ctx, x, y, r * 0.11, bright, 0.3 * amp)
     }
     ctx.restore()
-    if (!fast) {
+    if (!fast && !monitor) {
       frameTotal += performance.now() - t0
       if (++costCount >= 12) {
         fast = frameTotal / costCount > 22
