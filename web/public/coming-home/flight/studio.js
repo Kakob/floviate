@@ -64,7 +64,9 @@ function trackingHint(lost){
   app.dataset.tracking=lost?'lost':''
   // Older cached launch pages can lack the optional status region.
   if(!$('trackingHint'))$('coach').insertAdjacentHTML('beforeend','<span id="trackingHint" role="status"></span>')
-  put('trackingHint',lost?(settings.count===2?'Show both palms to resume':'Show your palm to resume'):'')
+  const hint=settings.count===2?'Show both palms and wrists':
+    settings.side?'Show your '+settings.side+' palm and wrist, or tap Center to switch hands':'Show your palm and wrist to resume'
+  put('trackingHint',lost?hint:'')
   if(lost){
     $('coach').hidden=false
     put('movement','Flight paused')
@@ -81,9 +83,13 @@ function silence(){
   wind.pause()
 }
 
+const personalFlight=()=>camera&&settings.count===1&&settings.personal
+function currentCue(index){
+  return cueFor(index,camera?settings.count:0,settings.side,personalFlight())
+}
 function setGuide(){
   if(!guided())return
-  const source=camera?'golden-rings.mp3':'internal-gymnastics.mp3'
+  const source=camera&&!personalFlight()?'golden-rings.mp3':'internal-gymnastics.mp3'
   if(guide.getAttribute('src')!==source)guide.src=source
 }
 function prepareAudio(){
@@ -174,9 +180,12 @@ function home(){
 }
 function help(inFlight=false){
   const line=(id,title,copy)=>'<div class="line">'+icon(id)+'<p><b>'+title+'</b>'+copy+'</p></div>'
+  const steering=inFlight&&personalFlight()?
+    'Use the turns, climb and dive you taught Floviate.':
+    'To turn left or right, tilt that edge of your palm toward the camera. Bring your wrist closer to rise or your fingertips closer to dive. You can also teach Floviate your own gestures during setup.'
   panel('help','How to fly',
     line('wrist','Follow the rings','Each ring plays its own note. Fly through the center when the rim lights up. Missed rings leave a rest in your melody. You can replay it at the end.')+
-    line('camera','With your camera',guided()?'Rest your elbow and show either palm. Tilt its left or right edge closer to turn. Wrist closer to rise, fingertips closer to dive. Pinch to boost. If an arrow appears in the camera preview, slide your hand that way.':instructions)+
+    line('camera','With your camera',guided()?'Either hand steers both wings. Show one palm. '+steering+' Pinch to boost. Follow the preview arrow to stay in view. Tap Center to change hands.':instructions)+
     line('touch','With touch','Drag anywhere in the sky to steer. Release to glide. Hold Boost with another finger. On a keyboard, use the arrows and space bar.')+
     '<small>Pause to turn off ring notes, switch controls or revisit a cue. After three minutes you can keep flying or try the ring challenge.</small>'+
     button('ok','Got it','primary'),inFlight?pause:home)
@@ -241,7 +250,7 @@ function pause(message){
   stop()
   const which=stepAt(elapsed)
   const title=guided()?'Practice paused':'Flight paused'
-  const summary=guided()?stamp(elapsed)+' / 3:00 · '+cueFor(which,camera?settings.count:0)[0]:
+  const summary=guided()?stamp(elapsed)+' / 3:00 · '+currentCue(which)[0]:
     type==='free'?'Free flight · '+Math.round(p.z)+' m':p.hits+' rings collected · '+p.results.length+' passed'
   panel('paused',title,
     (message?'<p>'+message+'</p>':'')+
@@ -299,7 +308,7 @@ function finish(){
 
 function updateHud(steer){
   const index=stepAt(elapsed)
-  const [phase,text,cam,touch,target]=cueFor(index,camera?settings.count:0)
+  const [phase,text,cam,touch,target]=currentCue(index)
   if(guided()){
     put('clock',stamp(elapsed)+' / 3:00')
     $('progress').value=elapsed

@@ -39,6 +39,28 @@
 }
 
 #rig .soloRig{font-size:1.06rem;color:var(--gold);letter-spacing:.015em}
+#rig .rigActions{display:flex;align-items:center;gap:6px}
+#rig .rigActions button{min-height:42px;font-size:.92rem;padding:5px 8px;flex:1}
+#rig .rigActions #teach{flex:1.62;border:1px solid #adccff66;background:#d6e6ff12}
+#rig #sensitivity,#rig #gestures{display:grid;gap:8px}
+#rig #gesturePrompt{font:clamp(1.27rem,3.5dvh,1.56rem)/1.15 Lora,serif}
+#rig .gestureSteps{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#rig .gestureSteps button{font-size:.88rem;padding:0;min-width:0;min-height:41px;background:#04132799;border:1px solid #b5cbff47}
+#rig .gestureSteps .learning{opacity:1;color:#241a32;background:#ffe9b7;border-color:transparent}
+#rig .gestureSteps .learned{opacity:1;color:#9ef5e4;background:#7effd311;border-color:#7effd371}
+#rig #gestureHelp{min-height:2.7em;font-size:.91rem;text-wrap:balance;line-height:1.35}
+@media(max-height:440px) and (orientation:landscape){
+ #rig #gestures,#rig #sensitivity{gap:4px}
+ #rig .gestureSteps button,#rig .rigActions button{min-height:36px}
+ #rig #gesturePrompt{font-size:1.15rem}
+ #rig #gestureHelp{font-size:.875rem}
+}
+@media(orientation:portrait) and (max-height:760px){
+ #rig,#rig .tuning,#rig .sight{gap:6px}
+ #rig #preview{height:clamp(110px,21dvh,156px)}
+ #sheet:has(#rig){padding:16px}
+ #sheet:has(#rig) #heading{font-size:1.5rem;margin:6px auto 12px}
+}
 
 /* Replace the coaching line in place, keeping the sky and rings clear. */
 #trackingHint:empty,#app[data-tracking="lost"] #cue{display:none}

@@ -46,9 +46,9 @@ function rig(aspect = 4/3, options) {
     start: () => startHands(video, p => {pose=p}, undefined, control.signal, e => {error=e}, options, options?.solo),
     stop: () => control.abort(), context, mediaDevices, recalibrate, stream, video, window, track,
     advance(ms){now+=ms},
-    frame(hands) {
-      now += 100
-      video.currentTime += .1
+    frame(hands,ms=100) {
+      now += ms
+      video.currentTime += ms/1000
       landmarks = hands
       assert.ok(next, 'expected tracking loop')
       next()
@@ -286,6 +286,244 @@ async function rightThumb(aspect) {
   r.checkReleased()
 }
 
+async function wristControl(aspect,side) {
+  const r=rig(aspect,{count:1,solo:true})
+  const sample=(options,ms=60)=>r.frame([hand(aspect,side,options)],ms)
+  const stretched=y=>{
+    const points=hand(aspect,side)
+    Object.assign(points[0],{y,z:-.14/aspect})
+    return r.frame([points],60)
+  }
+  const pending=r.start()
+  await flush()
+  assert.equal(stretched(.90),null,'do not draw an elongated palm during setup')
+  await pending
+  assert.equal(r.recalibrate(),false)
+  sample()
+  assert.ok(r.recalibrate())
+  // Small finger motions, not a wholesale change of the knuckles. z stays
+  // relative to the wrist, including when the wrist moves toward the lens.
+  for(const [gesture,ids,axis,direction] of [
+    ['pinky',[19,20],'x',side==='left'?-1:1],
+    ['thumb',[3,4],'x',side==='left'?1:-1],
+    ['wrist',[0],'y',1],
+    ['tips',[8,12,16,20],'y',-1]
+  ]){
+    const points=hand(aspect,side)
+    for(const i of ids)points[i].z=-.18*.14/aspect
+    const origin=points[0].z
+    for(const p of points)p.z-=origin
+    for(let i=0;i<5;i++)r.frame([points],60)
+    assert.ok(r.pose[axis]*direction>.18,side+' '+gesture+' must register a deliberate movement')
+    zero(r.pose[axis==='x'?'y':'x'],gesture+' should not move the other axis')
+    assert.equal(r.pose.pinch,false)
+    for(let i=0;i<12;i++)sample()
+    zero(r.pose[axis],gesture+' returns smoothly to center')
+  }
+  for(const deg of [1,5,-5,20,-20]){
+    const points=hand(aspect,side)
+    const wrist=points[0].y
+    for(const p of points){
+      const d=wrist-p.y
+      p.z=d*Math.sin(deg*Math.PI/180)/aspect
+      p.y=wrist-d*Math.cos(deg*Math.PI/180)
+    }
+    for(let i=0;i<6;i++)r.frame([points],60)
+    if(deg===1)zero(r.pose.y,'minor tremor stays level')
+    else assert.ok(Math.sign(deg)*r.pose.y>.18,'intentional wrist tilt moves vertically')
+    assert.ok(Math.abs(r.pose.x)<.1,'vertical tilt should not pull sideways')
+    for(let i=0;i<12;i++)sample()
+  }
+  for(const y of [.715,.90,1.001]){
+    assert.equal(stretched(y),null,'reject a stretched wrist, even inside the image')
+    assert.equal(r.recalibrate(),false)
+    zero(sample({near:'wrist'}).y,'recover at neutral after a bad wrist')
+    zero(sample().y,'a rejected wrist cannot change neutral')
+  }
+  assert.equal(sample({dy:.325}),null,'reject an offscreen wrist on a normally proportioned palm')
+  sample()
+  // A bank shortens the projected width even on a healthy palm.
+  const turned=hand(aspect,side)
+  const axis=turned[0].x
+  for(const p of turned){
+    p.z=(p.x-axis)*Math.sin(1)
+    p.x=axis+(p.x-axis)*Math.cos(1)
+  }
+  const steer=r.frame([turned],60)
+  assert.ok(Math.abs(steer.x)>.5,'intentional 3D roll responds in the first 60 ms')
+  assert.ok(sample({near:'wrist'}).y>.5,'wrist toward camera still climbs promptly')
+  for(let i=0;i<12;i++)sample()
+  assert.ok(sample({near:'tips'}).y<-.25,'fingertips toward camera still dive')
+  r.stop()
+  r.checkReleased()
+}
+
+function preview() {
+  const js=readFileSync(resolve(__dirname,'../../web/public/coming-home/flight/rig.js'),'utf8')
+    .replace(/^import .*$/gm,'').replace(/^export /gm,'')
+  const arcs=[],labels=[]
+  const ctx={
+    clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fill(){},
+    arc(x,y,r){arcs.push({x,y,r})},fillText(text,x,y){labels.push({text,x,y})}
+  }
+  const elements={
+    cameraFeed:{videoWidth:360,videoHeight:480,addEventListener(){}},
+    viewer:{style:{},parentElement:{clientWidth:160,clientHeight:120}},
+    bones:{getContext:()=>ctx}
+  }
+  const {draw,fit,settings}=vm.runInNewContext(js+'\n;({draw,fit,settings})',{
+    document:{getElementById:id=>elements[id]},window:{addEventListener(){}}
+  })
+  fit()
+  assert.deepEqual(elements.viewer.style,{width:'90px',height:'120px'})
+  const points=hand(3/4,'right')
+  const frame={hands:[{points,side:'right'}]}
+  draw(frame)
+  assert.equal(arcs.length,21,'one marker at each joint, no extra wrist badge')
+  assert.equal(labels.length,0)
+  assert.equal(Math.max(...arcs.map(a=>a.y)),points[0].y*elements.bones.height)
+  settings.count=2
+  draw(frame)
+  assert.equal(labels[0].text,'R')
+  assert.ok(labels[0].y<points[0].y*elements.bones.height)
+}
+
+// Run the real setup, steering and practice labels together, using just
+// one simulated hand at a time. No real camera or extra launch gesture.
+async function trySteering(personal=false){
+  const aspect=3/4,r=rig(aspect,{count:1,solo:true})
+  const elements={
+    cameraFeed:Object.assign(r.video,{addEventListener(){}}),
+    viewer:{style:{},parentElement:{clientWidth:160,clientHeight:120}},
+    bones:{getContext:()=>new Proxy({},{get:()=>()=>{}})},
+    preview:{append(){}},gain:{value:'1'}
+  }
+  Object.assign(r.context.document,{body:{append(){}},getElementById:id=>elements[id]})
+  const js=['practice','rig'].map(file=>readFileSync(resolve(__dirname,
+    '../../web/public/coming-home/flight/'+file+'.js'),'utf8')
+    .replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n')
+  const ui=vm.runInContext(js+'\n;({setupMarkup,setupCamera,stopTracking,readCamera,settings})',r.context)
+  for(const [,id] of ui.setupMarkup(true).matchAll(/id="([^"]+)"/g))elements[id]??={style:{}}
+  assert.ok(!elements.twoHands)
+  let launches=0
+  ui.setupCamera(()=>launches++,assert.fail,assert.fail)
+  await flush()
+  const show=(side,near,n=12)=>{
+    for(let i=0;i<n;i++)r.frame([hand(aspect,side,{near})])
+    return elements.camState.textContent
+  }
+  assert.match(show('left'),/Gliding/)
+  assert.match(elements.handName.textContent,/Left hand/)
+  assert.match(elements.rigHint.textContent,/Pinky closer turns left/)
+  if(personal){
+    const click=id=>{assert.ok(!elements[id].disabled&&!elements[id].hidden,id);elements[id].onclick()}
+    const prompt=()=>elements.gesturePrompt.textContent
+    click('teach')
+    assert.equal(prompt(),'Rest your hand')
+    show('left')
+    assert.equal(prompt(),'Bank left')
+    show('left',null,6)
+    assert.equal(prompt(),'Bank left','rest cannot teach a direction')
+    show('right','thumb')
+    assert.equal(prompt(),'Bank left','require the same hand throughout')
+    for(let i=0;i<9;i++)r.frame([hand(aspect,'left',{pinch:true})])
+    assert.equal(prompt(),'Bank left','pinch is reserved')
+    show('left','thumb',4)
+    r.frame([])
+    show('left','thumb',4)
+    assert.equal(prompt(),'Bank left','a gap restarts the hold')
+    show('left','thumb')
+    assert.equal(prompt(),'Return to center')
+    show('left','pinky')
+    assert.equal(prompt(),'Return to center','return to rest between moves')
+    show('left')
+    assert.equal(prompt(),'Bank right')
+    assert.match(show('left','thumb'),/Too close/,'reject a duplicate example')
+    show('left','pinky');show('left')
+    assert.equal(prompt(),'Go up')
+    show('left','tips');show('left')
+    assert.equal(prompt(),'Go down')
+    show('left','wrist')
+    assert.equal(ui.settings.personal,true)
+    assert.equal(launches,0)
+    assert.equal(show('left','thumb'),'Bank left')
+    assert.equal(show('left','pinky'),'Bank right')
+    assert.equal(show('left','tips'),'Rise')
+    assert.equal(show('left','wrist'),'Descend')
+    assert.match(show('left'),/Gliding/)
+    const clipped=hand(aspect,'left')
+    Object.assign(clipped[16],{y:-.01,z:-.12})
+    for(let i=0;i<12;i++)r.frame([clipped])
+    zero(ui.readCamera().y,'a clipped ring fingertip cannot pitch a taught glide')
+    assert.equal(r.recalibrate(),false,'a clipped finger cannot reset a taught center')
+    show('left')
+    const first=ui.settings.profile
+    click('redo0');show('left');click('teach')
+    assert.equal(first,ui.settings.profile,'cancel keeps the original profile')
+    show('left')
+    click('redo0');show('left')
+    assert.equal(prompt(),'Bank left')
+    const lean=hand(aspect,'left')
+    for(const p of lean)p.x-=(.68-p.y)*.36/aspect
+    for(let i=0;i<12;i++)r.frame([lean])
+    assert.equal(elements.camState.textContent,'Bank left')
+    assert.notEqual(ui.settings.profile,first)
+    assert.deepEqual(ui.settings.profile.examples.slice(1),first.examples.slice(1))
+    assert.equal(show('left','pinky'),'Bank right')
+    show('right')
+    assert.equal(ui.settings.personal,false)
+    click('teach');show('right')
+    for(const near of ['thumb','pinky','wrist','tips']){
+      show('right',near);show('right')
+    }
+    assert.equal(ui.settings.personal,true)
+    assert.equal(show('right','tips'),'Descend')
+    click('teach')
+    assert.equal(ui.settings.personal,false,'restore defaults for this hand')
+    show('left')
+    assert.equal(ui.settings.personal,true,'left profile survives clearing right')
+    show('left','tips')
+    click('start')
+    const missingThumb=hand(aspect,'left')
+    missingThumb[4]=null
+    for(let i=0;i<20;i++)r.frame([missingThumb])
+    assert.match(elements.camState.textContent,/whole hand/)
+    assert.equal(launches,0,'a missing thumb cannot start a personalized flight')
+    show('left','tips',20)
+    assert.equal(launches,0,'cannot launch while holding a taught turn')
+    show('left',undefined,25)
+    assert.equal(launches,1)
+    show('left','tips')
+    assert.ok(ui.readCamera().y>.9,'custom mapping survives final center and takeoff')
+    show('left','pinky')
+    assert.ok(ui.readCamera().x>.9)
+    show('right')
+    assert.equal(ui.readCamera(),null,'the other hand cannot steer mid-flight')
+    ui.stopTracking()
+    r.checkReleased()
+    return
+  }
+  assert.equal(show('left','pinky'),'Bank left')
+  assert.equal(show('left','thumb'),'Bank right')
+  assert.equal(show('left','wrist'),'Rise')
+  assert.equal(show('left','tips'),'Descend')
+  r.frame([])
+  assert.match(show('right'),/Gliding/)
+  assert.match(elements.handName.textContent,/Right hand/)
+  assert.match(elements.rigHint.textContent,/Thumb closer turns left/)
+  assert.equal(show('right','thumb'),'Bank left')
+  assert.equal(show('right','pinky'),'Bank right')
+  assert.equal(launches,0,'trial is silent and does not start flight')
+  elements.start.onclick()
+  show('right',undefined,19)
+  assert.equal(launches,1)
+  assert.equal(ui.settings.side,'right')
+  show('left','pinky')
+  assert.equal(ui.readCamera(),null,'do not silently swap during flight')
+  ui.stopTracking()
+  r.checkReleased()
+}
+
 async function workerRuntime() {
   const results=[]
   let disposal=0
@@ -355,20 +593,28 @@ async function background() {
   await flush()
   assert.equal(r.messages[0].solo,true)
   r.reply({ready:true})
-  r.frame();r.frame();r.frame()
+  r.frame();r.frame(undefined,50);r.frame(undefined,50)
   assert.equal(r.messages.length,2,'one capture in flight at a time')
   assert.equal(settled,false,'wait for a real inference')
   r.reply({landmarks:rest})
   await pending
   assert.ok(r.recalibrate())
-  assert.deepEqual(r.metrics,[{ms:200,mode:'worker'}])
+  assert.deepEqual(r.metrics,[{ms:100,mode:'worker'}])
   r.frame();r.advance(400);r.frame()
   assert.equal(r.pose,null,'stalled worker releases the controls')
   r.reply({landmarks:rest})
   assert.equal(r.pose,null,'ignore late landmarks')
   r.frame()
-  r.reply({landmarks:rest})
+  r.reply({landmarks:[hand(aspect,'right',{near:'thumb'})]})
   assert.ok(r.pose.complete)
+  zero(r.pose.x,'the first frame after a stall must start level')
+  // New camera frames can land two or three 60 Hz display ticks apart.
+  for(const ms of [50,1000/30,50,1000/30]){
+    const count=r.messages.length
+    r.frame(undefined,ms)
+    assert.equal(r.messages.length,count+1,'a ready worker takes the next camera frame')
+    r.reply({landmarks:rest})
+  }
   r.frame()
   r.reply({failed:true})
   r.fail()
@@ -380,6 +626,46 @@ async function background() {
   assert.ok(r.pose.complete,'ignore a late message after fallback')
   r.release()
   r.checkReleased()
+
+  const initial=make()
+  const startingWorker=initial.start()
+  await flush()
+  initial.reply({ready:true})
+  initial.frame()
+  initial.advance(3500)
+  initial.reply({landmarks:rest})
+  assert.equal(initial.recalibrate(),false,'never calibrate from a delayed first frame')
+  initial.frame()
+  initial.reply({landmarks:rest})
+  await startingWorker
+  assert.ok(initial.recalibrate())
+  initial.frame()
+  initial.video.videoWidth=360
+  initial.reply({landmarks:rest})
+  assert.equal(initial.pose,null,'discard an old landscape result after camera rotation')
+  initial.frame()
+  initial.reply({landmarks:[hand(3/4,'right')]})
+  assert.ok(initial.pose.complete)
+  initial.release()
+  initial.checkReleased(0)
+
+  const rotated=make()
+  let disposedFrame=false
+  rotated.context.VideoFrame=class {
+    displayWidth=480
+    displayHeight=640
+    close(){disposedFrame=true}
+  }
+  const rotateSetup=rotated.start()
+  await flush()
+  rotated.reply({ready:true})
+  rotated.frame()
+  await flush()
+  assert.ok(disposedFrame && rotated.terminated(),'do not send mismatched frames to the worker')
+  assert.ok(rotated.frame(rest).complete)
+  await rotateSetup
+  rotated.release()
+  rotated.checkReleased()
 
   const slow=make()
   const initialized=slow.start()
@@ -398,6 +684,33 @@ async function background() {
   assert.ok(slow.frame(rest).complete)
   slow.release()
   slow.checkReleased()
+
+  const uneven=make()
+  const first=uneven.start()
+  await flush()
+  uneven.reply({ready:true})
+  uneven.frame()
+  uneven.reply({landmarks:rest})
+  await first
+  assert.ok(uneven.recalibrate())
+  const turn=[hand(aspect,'right',{near:'pinky'})]
+  for(let i=0;i<3;i++){
+    uneven.frame(undefined,34)
+    uneven.advance(150)
+    uneven.reply({landmarks:turn})
+    assert.ok(uneven.pose.x>.3,'a valid response survives the next display tick')
+  }
+  for(const ms of [170,150,170,150,170]){
+    uneven.frame(undefined,34)
+    uneven.advance(ms)
+    uneven.reply({landmarks:turn})
+  }
+  await flush()
+  assert.ok(uneven.terminated(),'alternating delays must not keep steering stuck at neutral')
+  zero(uneven.frame(turn).x,'direct recovery starts level')
+  assert.ok(uneven.frame(turn).x>.5,'resume steering without recalibration')
+  uneven.release()
+  uneven.checkReleased()
 
   const blocked=make()
   const setup=blocked.start()
@@ -443,6 +756,10 @@ async function background() {
 }
 
 async function main() {
+  preview()
+  await trySteering()
+  await trySteering(true)
+  for(const aspect of [3/4,4/3,16/9])for(const side of ['left','right'])await wristControl(aspect,side)
   await workerRuntime()
   await background()
   await rightThumb(16/9)
@@ -473,6 +790,6 @@ async function main() {
   grant(late.stream)
   await flush()
   late.checkReleased(0)
-  console.log('Worker dispatch, fallback, cancellation, right-thumb clipping, dual steering, depth, boosts, tracking loss and camera lifecycle passed.')
+  console.log('Wrist proportions, steering response, rotation, worker timing and fallback, thumb clipping, dual steering, boosts and camera lifecycle passed.')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
