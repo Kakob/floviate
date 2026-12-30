@@ -26,7 +26,13 @@ npm run build
 
 Choose **Coming Home** on the **I Got It** library card or setup page, or [open the player locally](http://localhost:3004/coming-home/index.html). The [standalone app](web/public/coming-home/) includes recorded narration, dialogue, ambience and fonts. You can also serve that folder directly with a static HTTP server.
 
-Choose **Relief**, **Joy** or **Belonging**. Under the waveform, open **Session pieces** and pick a three-minute arrangement. Try **Two scenes** with Belonging to hear the story unfold across two connected scenes.
+Choose **Relief**, **Joy** or **Belonging**, select **3, 5 or 10 minutes**, then **Begin meditation**. The quick player keeps the last custom mix separate. **Open my last mix** restores the editor draft.
+
+**Record my voice** opens [the recorder](https://app.floviate.com/#record) for the selected session. Follow a timed script or speak freely. Recording needs a secure context (HTTPS or localhost), microphone permission and an open tab. You can also import audio. Review the take, then save the rendered audio in IndexedDB or download a WAV. Short closing notes and individual pieces remain available separately. The player does not upload recordings.
+
+**End with a companion reply** adds an optional prerecorded line. Typed keyword matches take priority. When a compatible browser already has a local audio model installed, it may choose a line using up to twelve seconds of closing audio. Otherwise the player uses the selected feeling and detected pauses, or just the feeling. The review explains the choice. This is a single response with no voice cloning or open-ended generation.
+
+To go deeper, tap **Customize this session**. Under the waveform, open **Session pieces** and pick a three-minute arrangement. Try **Two scenes** with Belonging to hear the story unfold across two connected scenes.
 
 | Arrangement | Guided breath starts | Focus |
 | --- | --- | --- |
@@ -41,12 +47,14 @@ Favorites, personal recordings and edits stay in the current browser on the curr
 
 ### Coming Home checks
 
-Run the [standalone tests](tests/coming-home/) from the repository root with Node.js 22 or newer. The last three commands also require FFmpeg.
+Run the [standalone tests](tests/coming-home/) from the repository root with Node.js 22 or newer. The commands after the loop also require FFmpeg.
 
 ```bash
-for suite in controls playback compose live-edit stories replay placement fades short; do
+for suite in controls playback compose live-edit stories replay placement fades short companion durations; do
   node "tests/coming-home/$suite.cjs" || break
 done
+node tests/coming-home/durations.cjs --audio
+node tests/coming-home/voice-track.cjs
 node tests/coming-home/three-audio.cjs
 node tests/coming-home/replay-audio.cjs
 node tests/coming-home/fades.cjs --recordings

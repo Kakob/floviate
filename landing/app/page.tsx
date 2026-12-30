@@ -4,8 +4,8 @@ import {ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Circle
 import waves from "./waves.json";
 
 const app = "https://app.floviate.com/";
-const current = "0.2.0";
-const releases = [current];
+const current = "0.3.0";
+const releases = [current, "0.2.0"];
 const samples = [
   {src:"way-home", name:"The way home", text:"Picture the last stretch of the way home. There’s a light on up ahead. Even at this distance you know which window it is. Someone’s in the kitchen."},
   {src:"breath", name:"One easy breath", text:"See if you can catch a breath that’s already on its way in. Let the air slip away, like water running back down the sand."},
@@ -56,12 +56,12 @@ function Sample(){
   </section>
 }
 const steps=[
-  {title:"Choose a feeling",icon:Heart,art:"lake",text:<>Start with <b>Relief</b>, <b>Joy</b> or <b>Belonging</b>. Pick a story that fits, or tap <b>Surprise me</b> and see where you land.</>,link:app,label:"Choose my story"},
-  {title:"Set the pace",icon:SlidersHorizontal,art:"snow",text:<>Under <b>Session pieces</b>, choose a three-minute session. Try <b>Two scenes</b> for three guided breaths, or rearrange the pieces to take your time.</>,link:app+"#guide",label:"See the quick guide"},
-  {title:"Add your voice",icon:Mic,art:"home",text:<>Tap <b>Record my voice</b>, then <b>Record</b>. Allow the microphone and say a few words in up to 10 seconds. Listen back and tap <b>Save my version</b>. You can also choose an audio file.</>,link:app+"#record",label:"Open the recorder"}
+  {title:"Choose a feeling",icon:Heart,art:"lake",text:<>Which feeling would you like a little more of today? Pick <b>Relief</b>, <b>Joy</b> or <b>Belonging</b>.</>,link:app,label:"Choose a feeling"},
+  {title:"Set the pace",icon:SlidersHorizontal,art:"snow",text:<>Choose <b>3, 5 or 10 minutes</b> and tap <b>Begin meditation</b>. Want to change the story, background or pauses? Tap <b>Customize this session</b>.</>,link:app+"#guide",label:"See the quick guide"},
+  {title:"Record a whole session",icon:Mic,art:"home",text:<>Tap <b>Record my voice</b> and preview the script. Tap <b>Record full session</b> and allow the microphone. Read along or speak freely. Listen back, then save in your browser or download the audio.</>,link:app+"#record",label:"Open the recorder"}
 ];
 function Guide(){
-  const [step,pick]=useState(2)
+  const [step,pick]=useState(0)
   return <section id="how" className="guide block">
     <div><div className="label">How it works</div><h2>Make it yours.</h2>
     {steps.map(({title,icon:Icon,text,link,label},i)=><div className="step" key={i}>
@@ -120,7 +120,7 @@ export default function Home(){
       <div className="heroBody">
         <div className="intro">
           <h1>Meditation,<br/><em>in your voice.</em></h1>
-          <p>Choose a story, set the pace, and weave your own recordings into a guided meditation.</p>
+          <p>Choose a feeling and a few minutes. Listen to a guided story or record the whole meditation in your own voice.</p>
           <div className="actions">
             <a href={app} className="button primary"><Play size={16} fill="currentColor"/>Start a session</a>
             <a href={app+"#record"} className="button secondary"><Mic size={19}/>Record my voice</a>
@@ -134,11 +134,11 @@ export default function Home(){
     <section id="whats-new" className="release block">
       <div><div className="label">What’s new</div><h2>Coming Home</h2>
       <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div></div>
-      <div><h3>Your voice is easier to find.</h3>
-      <p>Open <a href={app+"#record"}>Record my voice</a> right from the player to leave yourself a message. For more than one clip, tap a spoken piece in <b>Session order</b> and choose <b>Record here</b>.</p>
-      <p>Each clip can be up to 10 seconds. Recordings stay in this browser. A downloaded session includes your voice, so check it before sharing.</p>
-      <h3>A little help on the first visit.</h3>
-      <p>The new <a href={app+"#guide"}>quick guide</a> walks you through the player. Skip it whenever you like and reopen it when you need it.</p>
+      <div><h3>Your voice from beginning to end.</h3>
+      <p>Choose a feeling and a length, then <a href={app+"#record"}>record your own version</a>. Follow the timed script, speak freely or choose an audio file. You can still add a short closing note.</p>
+      <h3>A voice to answer yours.</h3>
+      <p>After recording, try <b>End with a companion reply</b>. Floviate picks a prerecorded AI line for your feeling and pace. Type your closing words to match a keyword, or let a compatible on-device model listen to the ending if one is already installed.</p>
+      <p>Your recordings stay in this browser. Downloads include your voice, so check them before sharing.</p>
       <a className="textlink" href="#feedback">Give feedback on v{current} <ArrowRight size={18}/></a></div>
     </section>
     <Feedback/>

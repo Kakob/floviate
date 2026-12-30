@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   function openVoice(){
     if(guide.open)guide.close()
     markSeen()
-    openEditor('voice')
+    openNarration()
   }
   $('openGuide').onclick=openGuide
   $('voiceEntry').onclick=$('learnVoice').onclick=openVoice
@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('previousGuide').onclick=()=>showStep(false)
   $('meetPlayer').onclick=()=>{
     guide.close()
+    if(!quickMode)backToIntro()
     if(playingView){
       if(ready&&!fault)setAudio(false)
       else showSession(false)
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function shortcut(){
     if(!['#record','#guide'].includes(location.hash))return false
-    if(panel.open||shelf.open||$('composePanel').open)return true
+    if($('narrate').open||panel.open||shelf.open||$('composePanel').open)return true
     if(location.hash==='#record')openVoice()
     else if(!guide.open)openGuide()
     // The hash points at a UI action, not an anchor in the document.
@@ -60,7 +61,52 @@ document.addEventListener('DOMContentLoaded',()=>{
     return true
   }
   window.addEventListener('hashchange',shortcut)
-  if(shortcut()||returningListener)return
-  try{if(localStorage.getItem(seenKey))return}catch{}
-  openGuide()
+  shortcut()
 })
+
+// The quick player remembers just three choices. The editor's last mix and
+// personal notes remain separate until the listener explicitly opens them.
+let introNoticeTimer
+function introNotice(text){
+  if(!quickMode)return
+  const el=$('introInfo')
+  if(!el)return
+  clearTimeout(introNoticeTimer)
+  el.hidden=!text
+  el.textContent=text
+  if(text)introNoticeTimer=setTimeout(()=>{el.hidden=true},6200)
+}
+function syncIntro(){
+  if(!quickMode || !$('beginSession')?.querySelector?.('span'))return
+  const b=$('beginSession')
+  b.disabled=!ready
+  b.querySelector('span').textContent=fault?'Try loading again':!ready?'Preparing session…':complete?'Play again':'Begin meditation'
+  $('afterSession').hidden=!complete
+  for(const d of document.querySelectorAll('[data-minutes]'))d.setAttribute('aria-pressed',+d.dataset.minutes*60===plan.total)
+}
+function pickIntro(feel,min){
+  return install(introVisit(feel,min,prefs),{history:false})
+}
+function clearHistory(){
+  past.length=future.length=0
+  selected=null
+  openKind=null
+  endSelection()
+}
+function studioMode(){
+  quickMode=false
+  document.body.classList.remove('simple')
+  clearHistory()
+}
+function backToIntro(){
+  if(quickMode)return
+  resumeAfterEdit=false
+  audio.pause()
+  lastMix=prefs
+  quickMode=true
+  document.body.classList.add('simple')
+  $('resumeMix').hidden=false
+  clearHistory()
+  pickIntro(prefs.feel,[180,300,600].includes(plan.total)?plan.total/60:3)
+  window.scrollTo({top:0,behavior:'instant'})
+}
