@@ -8,10 +8,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   const place=$('conPlacement'), gap=$('conGap'), bed=$('conBed')
   const rec=$('conRecord'), own=$('conTake'), micInfo=$('conMicInfo'), apply=$('conApply')
   const pair=$('conPair'), pairText=pair.querySelector('span')
-  let pairJob, pairTake
+  const words=$('conWords'), device=$('conDevice'), rate=$('conRate'), hear=$('conHear')
+  const clips=$('conClips'), write=$('conWrite'), prev=$('conPrev'), next=$('conNext')
+  const toggle=$('conToggle'), position=$('conPosition')
+  let writing, recorded, voiceKey, inventory=[], unsubscribe
+  let pairJob, pairTake, pairTimer, pairTimeline, timeline
   const voiceList=$('conVoices'), replyList=$('conReplies')
   const seconds=t=>fmt(Math.max(1,Math.round(t)))
-  const voiceName=x=>x.voice==='featured'?'Companion':lib.voices[x.voice]
+  const voiceName=x=>lib.isDevice(x)?x.name:x.voice==='featured'?'Companion':lib.voices[x.voice]
   let turns=[], draft, index, feel, voice, view, previous, id, dirty, changed, noteTimer
   let job, control, micState='', preview, sampleUrl, url, mixData, pending, loading=false, saving=false
   let cueButtons=[], lastCue, initialFeel, placements
@@ -45,7 +49,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function stopSample(){
     const prior=preview
+    if(!prior)return
     preview=null
+    pairTimeline?.destroy();pairTimeline=null
+    if(prior===hear){
+      DeviceSpeech.cancel()
+      hear.querySelector('span').textContent='Hear reply'
+    }
     if(prior===pair)pairText.textContent='Play both'
     if(prior)prior.querySelector('use')?.setAttribute('href','#playicon')
     listen.pause()
@@ -62,6 +72,13 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(button===pair)pairText.textContent='Stop both'
     button.querySelector('use')?.setAttribute('href','#pauseicon')
     listen.src=typeof source==='string'?'sounds/'+source+'.mp3':(sampleUrl=URL.createObjectURL(source))
+    if(button===pair && lib.isDevice(pairTake.reply)){
+      pairTimeline=speechTimeline(listen,pairTake.cues,{
+        onError:e=>{stopSample();message(e.message)}
+      })
+      pairTimeline.play(0)
+      return
+    }
     listen.play().catch(e=>{
       if(preview===button&&e.name!=='AbortError'){
         stopSample()
@@ -71,6 +88,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   listen.onended=stopSample
   function clearPair(){
+    clearTimeout(pairTimer)
     pairJob?.abort()
     pairTake=null
     pair.hidden=true
@@ -85,22 +103,34 @@ document.addEventListener('DOMContentLoaded',()=>{
     pairTake={...draft}
     pairText.textContent='Mixing…'
     pair.hidden=false;pair.disabled=true
-    ConversationAudio.render([draft],{ambience:false,gap:+gap.value,signal}).then(result=>{
-      if(signal.aborted)return
-      pairTake.audio=result.blob
-      pairText.textContent='Play both'
-      pair.disabled=false
-    }).catch(()=>{
-      if(signal.aborted)return
-      pairTake=null
-      pairText.textContent='Retry mix';pair.disabled=false
-    })
+    const take=pairTake
+    function build(){
+      ConversationAudio.render([take],{ambience:false,gap:+gap.value,signal}).then(result=>{
+        if(signal.aborted)return
+        take.audio=result.blob
+        take.cues=result.cues
+        pairText.textContent='Play both'
+        pair.disabled=false
+      }).catch(()=>{
+        if(signal.aborted)return
+        pairTake=null
+        pairText.textContent='Retry mix';pair.disabled=false
+      })
+    }
+    if(lib.isDevice(take.reply))pairTimer=setTimeout(build,300)
+    else build()
   }
   pair.onclick=()=>{
     if(pairTake?.audio)audition(pair,pairTake.audio)
     else preparePair()
   }
+  function pauseMix(){
+    if(timeline)timeline.pause()
+    else player.pause()
+  }
   function clearMix(){
+    timeline?.destroy();timeline=null
+    $('conControls').hidden=true
     player.pause()
     player.removeAttribute('src');player.load()
     download.removeAttribute('href')
@@ -110,6 +140,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function stop(){
     job?.abort();control?.cancel()
+    unsubscribe?.();unsubscribe=null
     micState='';control=null
     stopSample();clearPair();clearMix()
     loading=false
@@ -126,7 +157,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function ask(question,label,accept){
     if(pending||saving)return
-    stopSample();player.pause();message()
+    stopSample();pauseMix();message()
     pending=accept
     $('conAsk').textContent=question
     $('conYes').textContent=label
@@ -143,7 +174,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function guard(then){
     if(saving)return message('Finishing your save…')
-    if(dirty||(changed&&draft?.blob))ask('This conversation has unsaved changes. Discard them?', 'Discard',then)
+    if(dirty||(changed&&(draft?.blob||words.value.trim())))ask('This conversation has unsaved changes. Discard them?', 'Discard',then)
     else then()
   }
   function exit(){
@@ -158,11 +189,13 @@ document.addEventListener('DOMContentLoaded',()=>{
     stop();message()
     turns=[];draft=null;pending=null;cueButtons=[]
     id=null;title.value='';$('conFile').value=''
+    words.value='';voiceKey=recorded=null
+    $('conChoice').textContent=$('conCaption').textContent=''
     $('conOrder').replaceChildren();$('conList').replaceChildren()
   }
   dlg.onclose=cleanup
   window.addEventListener('beforeunload',e=>{
-    if(dlg.open&&(dirty||(changed&&draft?.blob)||micState||saving)){
+    if(dlg.open&&(dirty||(changed&&(draft?.blob||words.value.trim()))||micState||saving)){
       e.preventDefault()
       e.returnValue=true
     }
@@ -171,7 +204,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(dlg.open){stop();$('conConfirm').close();dlg.close()}
   })
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&dlg.open){stopSample();player.pause()}
+    if(document.hidden&&dlg.open){stopSample();pauseMix()}
   })
   openConversation=()=>{
     if(dlg.open)return
@@ -192,7 +225,79 @@ document.addEventListener('DOMContentLoaded',()=>{
     editor(0)
   }
 
-  // Each exchange has its own recording, feeling and audio key. Keep a
+  // Switch reply types without losing the text or the previous clip.
+  // Only the selected reply goes into the saved exchange.
+  function setWritten(){
+    const match=inventory.find(v=>DeviceSpeech.key(v)===voiceKey)
+    const text=words.value.trim()
+    draft.reply=match&&text?{kind:'device',text,feel,voice:voiceKey,name:match.name,rate:+rate.value}:null
+    syncEditor()
+  }
+  function listVoices(list){
+    inventory=list
+    const first=list[0]
+    if(!voiceKey&&first)voiceKey=DeviceSpeech.key(first)
+    const found=list.some(v=>DeviceSpeech.key(v)===voiceKey)
+    device.replaceChildren()
+    if(!found){
+      const missing=new Option(list.length?'Choose a voice':'No local voices','')
+      missing.disabled=true
+      device.add(missing)
+    }
+    for(const v of list)device.add(new Option(v.name+(v.lang?' · '+v.lang:''),DeviceSpeech.key(v)))
+    device.value=found?voiceKey:''
+    $('conRefresh').hidden=!!list.length
+    $('conVoiceStatus').textContent=!DeviceSpeech.available()?'This browser doesn’t support speech. Try a prerecorded reply.':
+      !first?'No device voices found. Check again or choose a prerecorded reply.':
+      !found?'That voice is unavailable. Choose another to hear your words.':
+      list.length===1?'One local voice available. Try different speeds.':'Tap the arrows to hear your words in different voices.'
+    setWritten()
+  }
+  function replyMode(useText){
+    stopSample()
+    unsubscribe?.();unsubscribe=null
+    writing=useText
+    write.setAttribute('aria-pressed',writing)
+    clips.setAttribute('aria-pressed',!writing)
+    $('conRecorded').hidden=writing
+    $('conWritten').hidden=!writing
+    if(writing)unsubscribe=DeviceSpeech.subscribe(listVoices)
+    else {draft.reply=recorded;syncEditor()}
+  }
+  write.onclick=()=>{
+    if(writing)return
+    replyMode(true)
+    // Keep the picker and audition controls above the sticky footer.
+    dlg.scrollTop=dlg.scrollHeight
+  }
+  clips.onclick=()=>{if(writing)replyMode(false)}
+  $('conRefresh').onclick=()=>replyMode(true)
+  function hearWords(){
+    const same=preview===hear
+    stopSample()
+    if(same||micState||!lib.isDevice(draft.reply))return
+    message()
+    preview=hear
+    hear.querySelector('span').textContent='Stop reply'
+    hear.querySelector('use').setAttribute('href','#pauseicon')
+    DeviceSpeech.speak(draft.reply,{onEnd:stopSample,onError:e=>{stopSample();message(e.message)}})
+  }
+  hear.onclick=hearWords
+  words.oninput=()=>{stopSample();changed=true;setWritten()}
+  device.onchange=rate.onchange=()=>{
+    stopSample();voiceKey=device.value;changed=true
+    setWritten()
+    if(draft.reply)hearWords()
+  }
+  function stepVoice(dir){
+    const i=inventory.findIndex(v=>DeviceSpeech.key(v)===voiceKey)
+    device.value=DeviceSpeech.key(inventory[i<0?0:(i+dir+inventory.length)%inventory.length])
+    device.onchange()
+  }
+  prev.onclick=()=>stepVoice(-1)
+  next.onclick=()=>stepVoice(1)
+
+  // Each exchange has its own recording, feeling and reply. Keep a
   // separate working copy until the listener accepts the exchange.
   function editor(n,restore=false){
     show(edit)
@@ -201,29 +306,43 @@ document.addEventListener('DOMContentLoaded',()=>{
       draft={...(turns[n]||{blob:null,reply:null,duration:0})}
       const picked=lib.get(draft.reply||turns.at(-1)?.reply)
       feel=picked?.feel||initialFeel
-      voice=picked?.voice||'featured'
+      voice=lib.isDevice(picked)?'featured':picked?.voice||'featured'
+      writing=lib.isDevice(draft.reply)
+      recorded=writing?null:draft.reply
+      words.value=writing?draft.reply.text:''
+      voiceKey=lib.isDevice(picked)?picked.voice:''
+      rate.value=lib.isDevice(picked)?String(picked.rate):'0.9'
       changed=false
     }
     $('conNumber').textContent='Exchange '+(index+1)
     $('conBack').hidden=!turns.length
     apply.textContent=turns[index]?'Update exchange':'Use this exchange'
     replies()
+    replyMode(writing)
   }
   function syncEditor(){
     const busy=!!micState
     const has=!!draft.blob
     const selected=lib.get(draft.reply)
     for(const el of [...$('conFeels').children,...voiceList.children,...replyList.children,$('conImport'),$('conClear'),$('conSaved'),$('conBack')])el.disabled=busy
+    for(const el of [write,clips,words,$('conRefresh')])el.disabled=busy
+    device.disabled=busy||!inventory.length
+    rate.disabled=busy||!device.value
+    hear.disabled=busy||!writing||!selected
+    prev.disabled=next.disabled=busy||inventory.length<2
+    $('conLength').textContent=words.value.length+' / 280'
     rec.disabled=busy&&micState!=='recording'
     rec.classList.toggle('recording',micState==='recording')
     rec.querySelector('span').textContent=micState==='recording'?'Stop recording':busy?'Please wait…':has?'Record again':'Record my line'
     $('conImport').hidden=busy
     own.hidden=!has||busy
     own.querySelector('span').textContent='Hear my line · '+seconds(draft.duration)
-    $('conClear').hidden=!selected
+    $('conClear').hidden=writing?!words.value:!selected
+    $('conClear').textContent=writing?'Clear text':'Clear selection'
     apply.disabled=busy||!has||!selected
     const info=$('conChoice')
-    info.textContent=busy?'':!selected?(has?'Choose a reply below.':'Record a line and choose a reply in either order.'):(has?'':'Add your voice · ')+voiceName(selected)+' · “'+selected.text+'”'
+    const hint=writing?(!inventory.length?'Try a prerecorded reply on this device.':words.value.trim()?'Choose a device voice.':'Type a reply to try the voices.'):(has?'Choose a reply.':'Record a line and choose a reply in either order.')
+    info.textContent=busy?'':!selected?hint:(has?'':'Record your line above · ')+voiceName(selected)+(writing?' · Your words':' · “'+selected.text+'”')
     if(!busy)micInfo.textContent=has?'Your recording stays in this browser.':'Up to 1 minute · Your audio stays in this browser.'
     for(const btn of replyList.children)btn.setAttribute('aria-pressed',btn.dataset.key===draft.reply)
     preparePair()
@@ -232,6 +351,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     stopSample()
     highlight(feel)
     $('conPrompt').textContent=lib.prompt(feel)
+    words.placeholder={relief:'You can let that go for tonight.',joy:'I love hearing you laugh like that.',belong:'I’m glad you’re here. I saved you a seat.'}[feel]
     for(const b of $('conFeels').children)b.setAttribute('aria-pressed',b.dataset.mood===feel)
     voiceList.replaceChildren()
     for(const [key,label] of Object.entries(lib.voices)){
@@ -251,7 +371,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     replyList.replaceChildren()
     for(const clip of lib.choices(feel,voice)){
       const b=action('',()=>{
-        if(draft.reply!==clip.key){draft.reply=clip.key;changed=true}
+        if(draft.reply!==clip.key){draft.reply=recorded=clip.key;changed=true}
         audition(b,clip.key)
         syncEditor()
       },'conReply')
@@ -266,13 +386,20 @@ document.addEventListener('DOMContentLoaded',()=>{
   for(const b of $('conFeels').children)b.onclick=()=>{
     if(b.dataset.mood===feel)return
     feel=b.dataset.mood
+    recorded=null
     if(draft.reply){draft.reply=null;changed=true}
+    if(writing)setWritten()
     replies()
   }
-  $('conClear').onclick=()=>{stopSample();draft.reply=null;changed=true;syncEditor()}
+  $('conClear').onclick=()=>{
+    stopSample();changed=true
+    if(writing)words.value=''
+    else recorded=null
+    draft.reply=null;syncEditor()
+  }
   own.onclick=()=>{if(draft.blob)audition(own,draft.blob)}
   $('conBack').onclick=()=>{
-    if(changed&&draft?.blob)ask('Discard changes to this exchange?', 'Discard',()=>reviewMix())
+    if(changed&&(draft?.blob||words.value.trim()))ask('Discard changes to this exchange?', 'Discard',()=>reviewMix())
     else reviewMix()
   }
   apply.onclick=()=>{
@@ -337,7 +464,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   // invalidates pending work, including any previous download link.
   function reviewMix(){
     show(review)
-    changed=false;draft=null
+    changed=false;draft=null;words.value='';recorded=null
     highlight(lib.get(turns[0].reply).feel)
     $('conCount').textContent=turns.length+(turns.length===1?' exchange':' exchanges')
     $('conAdd').hidden=turns.length>=8
@@ -386,10 +513,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   $('conAdd').onclick=()=>{if(turns.length<8)editor(turns.length)}
   $('conNew').onclick=()=>guard(fresh)
+  function usesSpeech(){return turns.some(t=>lib.isDevice(t.reply))}
   function updateSave(){
     save.disabled=saving||!dirty
     save.textContent=saving?'Saving…':dirty?(id?'Save changes':'Save conversation'):'Saved here'
-    $('conSavedMsg').textContent=dirty?'Save an editable copy in this browser. Downloads include your voice.':'Find this conversation under Saved in this browser.'
+    $('conSavedMsg').textContent=usesSpeech()?
+      (dirty?'Save here to edit and replay.':'Saved in this browser.')+' Device voices play live, so WAV export is unavailable.':dirty?'Save an editable copy in this browser. Downloads include your voice.':'Find this conversation under Saved in this browser.'
   }
   function outputName(){
     download.download='Floviate-'+(title.value.trim().replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'conversation')+'.wav'
@@ -398,9 +527,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   place.onchange=()=>prepare()
   gap.onchange=bed.onchange=()=>{dirty=true;updateSave();prepare()}
   $('conRetry').onclick=()=>prepare()
+  toggle.onclick=()=>{
+    if(timeline?.playing)timeline.pause()
+    else {message();timeline?.play()}
+  }
+  let scrubbing=false
+  position.oninput=()=>{scrubbing=true}
+  position.onpointercancel=position.onblur=()=>{scrubbing=false}
+  position.onchange=()=>{scrubbing=false;timeline?.seek(+position.value)}
   function focusCue(){
     if(!mixData)return
     const time=player.currentTime
+    if(timeline){
+      if(!scrubbing)position.value=time
+      position.setAttribute('aria-valuetext',fmt(time))
+      toggle.querySelector('span').textContent=timeline.playing?'Pause':'Play mix'
+      toggle.querySelector('use').setAttribute('href',timeline.playing?'#pauseicon':'#playicon')
+    }
     const i=mixData.cues.findIndex(x=>time>=x.start&&time<x.end)
     const outside=time<mixData.start||time>mixData.end
     const cue=mixData.cues[i]
@@ -412,15 +555,22 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(k%2===0)b.parentElement.classList.toggle('active',cue?.turn===k/2)
     }
     const clip=cue&&lib.get(turns[cue.turn].reply)
-    $('conTrackLabel').textContent=cue?'Exchange '+(cue.turn+1)+' · '+(cue.role==='me'?'You':voiceName(clip)):seconds(mixData.duration)+' · '+(outside?'Guided session':'Conversation')
+    $('conCaption').scrollTop=0
+    $('conTrackLabel').textContent=cue?'Exchange '+(cue.turn+1)+' · '+(cue.role==='me'?'You':voiceName(clip)):(timeline?'≈ ':'')+seconds(mixData.duration)+' · '+(outside?'Guided session':'Conversation')
     $('conCaption').textContent=player.ended?'Listen again whenever you like.':outside?(time>=mixData.end?'Back to your meditation.':'Your conversation starts at '+fmt(mixData.start)+'.'):!cue?(time<.5?'Your mix is ready.':'A moment of quiet.'):cue.role==='me'?'Your voice':'“'+clip.text+'”'
   }
   player.ontimeupdate=player.onseeked=player.onended=focusCue
-  player.onerror=()=>{if(player.getAttribute('src'))message('Your browser couldn’t play this mix. Try downloading it.')}
+  player.onerror=()=>{if(player.getAttribute('src'))message(usesSpeech()?'Couldn’t play this mix. Try again or edit your reply.':'Your browser couldn’t play this mix. Try downloading it.')}
   function seek(turn,role){
     const cue=mixData?.cues.find(x=>x.turn===turn&&x.role===role)
     if(!cue)return
     const k=mixData.cues.indexOf(cue)
+    if(timeline){
+      message()
+      if(timeline.playing&&lastCue===k)timeline.pause()
+      else timeline.play(cue.start)
+      return
+    }
     if(!player.paused&&lastCue===k){player.pause();return}
     player.currentTime=Math.max(0,cue.start-.15)
     player.play().catch(e=>{if(e.name!=='AbortError')message('Tap the play control above to listen.')})
@@ -428,9 +578,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   async function prepare(){
     const signal=task()
     clearMix()
-    const embedded=place.value!=='solo'
+    const embedded=place.value!=='solo', live=usesSpeech()
+    const placementNote=$('conPlacementNote')
     $('conBedLabel').hidden=embedded
-    $('conPlacementNote').textContent=embedded?'Uses the current meditation and its background. Download the full mix to keep this arrangement. Saved conversations keep only your exchanges and mix settings.':'Tap any line to hear the conversation from there. Choose a placement above to include the current meditation.'
+    placementNote.textContent=live?
+      'Tap any line to play from there. Pausing a spoken reply restarts that line on resume. Keep this screen open.'+(embedded?' Saved exchanges can be placed again in any session.':''):
+      embedded?'Uses the current meditation and its background. Download the full mix to keep this arrangement. Saved conversations keep only your exchanges and mix settings.':'Tap any line to hear the conversation from there. Choose a placement above to include the current meditation.'
     for(const b of cueButtons){b.disabled=true;b.classList.remove('on');b.parentElement.classList.remove('active')}
     $('conRetry').hidden=true
     $('conTrackLabel').textContent=embedded?'Inside your meditation':'Conversation'
@@ -449,10 +602,22 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
       mixData={duration,start,end:start+result.duration,cues:result.cues.map(c=>({...c,start:c.start+start,end:c.end+start}))}
       url=URL.createObjectURL(blob)
-      player.src=download.href=url
-      outputName()
-      player.hidden=download.hidden=false
+      player.controls=!live
+      player.src=url
       player.load()
+      if(live){
+        scrubbing=false
+        position.max=duration
+        $('conControls').hidden=false
+        timeline=speechTimeline(player,mixData.cues,{
+          onChange:focusCue,
+          onError:e=>message(e.message+' Tap the reply to retry, or edit the exchange.')
+        })
+      }else{
+        download.href=url
+        outputName()
+        player.hidden=download.hidden=false
+      }
       for(const b of cueButtons)b.disabled=false
       focusCue()
     }catch(e){
@@ -494,7 +659,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     try{
       await storage('put',key,data,id)
       id=key;dirty=false
-    }catch{message('Couldn’t save here. Download your audio instead or free up browser storage.')}
+    }catch{message(usesSpeech()?'Couldn’t save here. Check available browser storage.':'Couldn’t save here. Download your audio instead or free up browser storage.')}
     finally{saving=false;lock();updateSave()}
   }
   function resume(){
@@ -539,6 +704,6 @@ document.addEventListener('DOMContentLoaded',()=>{
         }))
         row.append(open,del);list.append(row)
       }
-    }catch{if(!signal.aborted)list.textContent='Storage is unavailable. You can still download a finished mix.'}
+    }catch{if(!signal.aborted)list.textContent='Storage is unavailable. Mixes with only prerecorded replies can still be downloaded.'}
   }
 })

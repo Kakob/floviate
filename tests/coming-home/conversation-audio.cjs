@@ -58,6 +58,25 @@ async function run() {
   for (const gap of [-1,61,NaN]) await assert.rejects(mixer.render([a],{gap}),/pause/)
   assert.deepEqual(requests,[])
 
+  const custom = {kind:'device',feel:'belong',voice:'local-id',name:'Test',rate:.9,text:'I saved a seat for you.'}
+  assert.deepEqual(allowed.get(custom),custom)
+  for(const fail of [{kind:'url'},{text:' '},{text:'x'.repeat(281)},{rate:Infinity},{rate:0},{voice:null},{name:''},{feel:'__proto__'}]){
+    await assert.rejects(mixer.render([{...a,reply:{...custom,...fail}}]),/reply/)
+  }
+  const privateMix = load(key=>assert.fail('Unexpected audio request '+key))
+  const device = await privateMix.render([{...a,reply:custom}],{ambience:false})
+  const slot = device.cues[1]
+  assert.deepEqual(slot.speech,custom)
+  assert.equal(slot.start,5)
+  assert.ok(slot.end>slot.start+1)
+  const frames = new Int16Array(await device.blob.slice(44).arrayBuffer())
+  assert.ok(frames.subarray(slot.start*rate).every(n=>n===0))
+  const mixed = await load(key=>{assert.equal(key,'seat');return buffer(new Float32Array(rate).fill(.1))})
+    .render([a,{...a,reply:custom},a],{gap:.5,ambience:false})
+  assert.deepEqual(mixed.cues.map(c=>!!c.speech),[false,false,false,true,false,false])
+  assert.equal(mixed.cues[4].start,mixed.cues[3].end+.5)
+  assert.deepEqual(requests,[])
+
   const dry = await mixer.render([a,b],{ambience:false,gap:.75})
   await check(dry)
   assert.deepEqual(requests,['seat','talk/june3'])

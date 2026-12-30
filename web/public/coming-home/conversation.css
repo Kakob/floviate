@@ -98,3 +98,27 @@ body:has(#conversation[open]){overflow:hidden}
 .conPreviewActions .pill svg{width:16px}
 .conPreviewActions #conApply{padding-inline:7px;font-size:.96rem}
 @media(max-width:365px){.conPreviewActions .pill{padding-inline:9px}.conPreviewActions #conApply{font-size:.88rem}}
+
+/* Device voice previews and live playback */
+#conModes,#conCompare,#conControls{display:flex;align-items:center;gap:9px}
+#conModes{padding:4px;gap:4px;margin:3px 0 12px;background:#090a15;border:1px solid #ffffff1c;border-radius:25px}
+#conModes button{flex:1;font-size:.95rem;border-radius:22px;color:#c5c4d9}
+#conModes button[aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,#151628)}
+#conWritten label{color:#dfddf0;font:.94rem DM,sans-serif}
+#conLength{color:#b7b5ce;font-family:Clock,monospace;font-size:.8rem;white-space:nowrap}
+#conWords,#conWritten select{width:100%;color:#f5f3ff;background:#0c0d19;border:1px solid #ffffff30;border-radius:14px;padding:10px 12px;font:1rem/1.35 DM,sans-serif;scroll-margin-block:85px 148px}
+#conWords{margin:0 0 10px}
+#conWritten select{min-height:46px;margin:5px 0 12px;text-overflow:ellipsis}
+#conWritten select:focus-visible{outline:2px solid var(--accent)}
+#conWritten .conFields label:first-child{flex:2}
+#conCompare button,#conToggle{height:47px;color:var(--accent);padding:0 13px}
+#conCompare #conHear{flex:1;background:#ffffff09}
+#conCompare svg,#conToggle svg{width:18px}
+#conversation #conVoiceStatus{text-align:center;color:var(--accent);margin:10px 0}
+#conversation #conLocal{margin:10px 0 0;padding-top:10px;border-top:1px solid #ffffff18}
+#conChoice{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#conControls input{min-width:0;flex:1;height:44px;accent-color:var(--accent)}
+#conToggle{min-width:116px}
+#conCaption,.conCue span{overflow-wrap:anywhere;min-width:0}
+#conListen #conCaption{max-height:7em;overflow-y:auto}
+@media(max-height:550px){#conversation .conFoot{position:static}.conHead{position:static}}

@@ -41,6 +41,8 @@
 <link rel="stylesheet" href="conversation.css">
 <script src="conversation-library.js" defer></script>
 <script src="conversation-audio.js" defer></script>
+<script src="device-speech.js" defer></script>
+<script src="speech-timeline.js" defer></script>
 <script src="conversation.js" defer></script>
 <script src="welcome.js" defer></script>
 <script src="builder.js" defer></script>
@@ -116,7 +118,7 @@
         <button id="beginSession" class="primaryAction" disabled><svg aria-hidden="true"><use href="#playicon"/></svg><span>Preparing session…</span></button>
         <p id="introInfo" role="status" hidden></p>
         <div id="afterSession" hidden>
-          <a href="https://floviate.com/?v=0.4.0#feedback">How did it feel? Give feedback</a>
+          <a href="https://floviate.com/?v=0.5.0#feedback">How did it feel? Give feedback</a>
         </div>
         <button class="conversationLaunch" id="conversationEntry" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#talk"/></svg>Build a conversation</button>
         <button id="customize"><svg aria-hidden="true"><use href="#sliders"/></svg>Customize this session</button>
@@ -171,8 +173,8 @@
   <button class="pill" id="toIntro">Back to simple sessions</button>
   <nav class="playerLinks" aria-label="Help and updates">
     <button id="openGuide" aria-haspopup="dialog">Quick guide</button>
-    <a href="https://floviate.com/#whats-new">v0.4.0 · What’s new</a>
-    <a href="https://floviate.com/?v=0.4.0#feedback">Feedback</a>
+    <a href="https://floviate.com/#whats-new">v0.5.0 · What’s new</a>
+    <a href="https://floviate.com/?v=0.5.0#feedback">Feedback</a>
   </nav>
   <section id="builder" aria-labelledby="buildTitle">
     <div class="builderHead">
@@ -253,7 +255,7 @@
     </button>
     <button class="guideChoice" id="learnConversation">
       <span class="guideIcon"><svg aria-hidden="true"><use href="#talk"/></svg></span>
-      <span><strong>Build a conversation</strong><small>Record your side, choose replies and hear them together.</small></span>
+      <span><strong>Build a conversation</strong><small>Record your side, write or choose a reply and hear them together.</small></span>
     </button>
     <button id="explore">Explore on my own</button>
   </div>
@@ -289,11 +291,33 @@
         <button id="conTake" hidden><svg aria-hidden="true"><use href="#playicon"/></svg><span>Hear my line</span></button>
         <div id="conMicInfo" class="conSmall" role="status">Up to 1 minute · Your audio stays in this browser.</div>
       </div>
-      <div class="conLine"><h3>AI replies</h3><button id="conClear" hidden>Clear selection</button></div>
-      <p class="conSmall" id="conHint">Tap a prerecorded reply to hear and select it.</p>
-      <div id="conVoices" role="group" aria-label="Reply collection"></div>
-      <div id="conReplies" role="group" aria-label="Audition replies" aria-describedby="conHint"></div>
-      <div class="conSmall">Try the same lines in June, Alex and Wren’s voices.</div>
+      <div class="conLine"><h3>The reply</h3><button id="conClear" hidden>Clear selection</button></div>
+      <div id="conModes" role="group" aria-label="Reply type">
+        <button id="conClips" aria-pressed="true" aria-controls="conRecorded">Prerecorded</button>
+        <button id="conWrite" aria-pressed="false" aria-controls="conWritten">Write my own</button>
+      </div>
+      <div id="conRecorded">
+        <p class="conSmall" id="conHint">Tap a prerecorded AI reply to hear and select it.</p>
+        <div id="conVoices" role="group" aria-label="Reply collection"></div>
+        <div id="conReplies" role="group" aria-label="Audition replies" aria-describedby="conHint"></div>
+        <div class="conSmall">Try the same lines in June, Alex and Wren’s voices.</div>
+      </div>
+      <div id="conWritten" hidden>
+        <div class="conLine"><label for="conWords">What would you like to hear?</label><small id="conLength">0 / 280</small></div>
+        <textarea id="conWords" rows="3" maxlength="280" autocomplete="off" dir="auto" placeholder="You can let that go for tonight." aria-describedby="conLength conLocal"></textarea>
+        <div class="conFields">
+          <label>Device voice<select id="conDevice"></select></label>
+          <label>Speed<select id="conRate"><option value="0.8">Slow</option><option value="0.9" selected>Gentle</option><option value="1">Normal</option><option value="1.15">Brisk</option></select></label>
+        </div>
+        <div id="conCompare" role="group" aria-label="Compare voices">
+          <button class="pill" id="conPrev" aria-label="Previous voice"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button class="pill" id="conHear"><svg aria-hidden="true"><use href="#playicon"/></svg><span>Hear reply</span></button>
+          <button class="pill" id="conNext" aria-label="Next voice"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <p id="conVoiceStatus" class="conSmall" role="status"></p>
+        <button class="pill" id="conRefresh" hidden>Check for voices</button>
+        <p class="conSmall" id="conLocal">Free device speech. Save here to replay your words in this browser. WAV downloads require prerecorded replies throughout.</p>
+      </div>
     </div>
     <div class="conFoot">
       <div id="conChoice" class="conSmall" aria-live="polite"></div>
@@ -309,6 +333,10 @@
         <div id="conTrackLabel" class="conSmall"></div>
         <p id="conCaption">Preparing audio…</p>
         <audio controls playsinline preload="metadata" id="conPlayer" aria-label="Conversation playback"></audio>
+        <div id="conControls" hidden>
+          <button id="conToggle" class="pill"><svg aria-hidden="true"><use href="#playicon"/></svg><span>Play mix</span></button>
+          <input id="conPosition" type="range" aria-label="Conversation playback position" min="0" step="0.1" value="0">
+        </div>
         <button id="conRetry" hidden class="pill">Try again</button>
       </div>
       <div class="conLine"><h3 id="conCount"></h3><button id="conAdd">+ Add exchange</button></div>
@@ -324,7 +352,7 @@
         <p class="conSmall" id="conPlacementNote"></p>
         <label for="conName">Conversation name</label>
         <input id="conName" maxlength="60" type="text" autocomplete="off">
-        <div class="conLinks"><button id="conNew">Start another</button><a href="https://floviate.com/?v=0.4.0#feedback" target="_blank" rel="noopener">Give feedback</a></div>
+        <div class="conLinks"><button id="conNew">Start another</button><a href="https://floviate.com/?v=0.5.0#feedback" target="_blank" rel="noopener">Give feedback</a></div>
       </div>
     </div>
     <div class="conFoot">
@@ -401,7 +429,7 @@
     </div>
     <p class="aside" id="storeInfo">Downloads include your voice. Clearing site data removes browser saves.</p>
     <button class="linkButton" id="newTake">Record again</button>
-    <a class="linkButton" href="https://floviate.com/?v=0.4.0#feedback" target="_blank" rel="noopener">Give feedback</a>
+    <a class="linkButton" href="https://floviate.com/?v=0.5.0#feedback" target="_blank" rel="noopener">Give feedback</a>
   </section>
   <p id="takeStatus" role="status"></p>
   <div id="leaveCheck" hidden>
