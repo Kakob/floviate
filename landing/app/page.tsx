@@ -1,9 +1,12 @@
 "use client";
 import {useEffect, useRef, useState, type FormEvent} from "react";
-import {ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Heart, Lightbulb, Menu, MessageCircle, Mic, Pause, Play, Send, SlidersHorizontal, X} from "lucide-react";
+import {AudioLines, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Feather, Heart, Lightbulb, Menu, MessageCircle, Mic, Orbit, Pause, Play, Send, SlidersHorizontal, X} from "lucide-react";
 import waves from "./waves.json";
 
 const app = "https://app.floviate.com/";
+const mandala = app + "mandala/";
+const flight = app + "flight/";
+const conversation = app + "#conversation";
 const current = "0.5.0";
 const releases = [current, "0.4.0", "0.3.0", "0.2.0"];
 const samples = [
@@ -17,13 +20,31 @@ function Logo(){
 function Header(){
   const [open,toggle]=useState(false);
   const menuButton=useRef<HTMLButtonElement>(null)
-  return <header onKeyDown={e=>{if(e.key==="Escape"){toggle(false);menuButton.current?.focus()}}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle(false)}}>
+  const header=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(!open)return
+    function closeOutside(e:Event){
+      if(!header.current?.contains(e.target as Node))toggle(false)
+    }
+    document.addEventListener("pointerdown",closeOutside)
+    document.addEventListener("focusin",closeOutside)
+    return ()=>{
+      document.removeEventListener("pointerdown",closeOutside)
+      document.removeEventListener("focusin",closeOutside)
+    }
+  },[open])
+  return <header ref={header} onKeyDown={e=>{if(open&&e.key==="Escape"){toggle(false);menuButton.current?.focus()}}} onClick={e=>{if((e.target as Element).closest('a'))toggle(false)}}>
     <Logo/>
-    <nav id="nav" aria-label="Explore" className={open?"expanded":""} onClick={()=>toggle(false)}>
-      <a href="#how">How it works</a><a href={app+"flight/"}>Flight meditation</a><a href="#whats-new">What’s new</a><a href="#feedback">Feedback</a>
-    </nav>
-    <a href={app} className="open button">Open app <ArrowUpRight size={18}/></a>
     <button ref={menuButton} className="mobile" aria-expanded={open} aria-controls="nav" aria-label={open?"Close menu":"Open menu"} onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}</button>
+    <nav id="nav" aria-label="Explore" className={open?"expanded":""}>
+      <a href="#ways">Three ways home</a>
+      <a href={mandala}>Body Mandala</a>
+      <a href={flight}>Flight meditation</a>
+      <a href="#how">How it works</a>
+      <a href="#whats-new">What’s new</a>
+      <a href="#feedback">Feedback</a>
+    </nav>
+    <a href={app} className="open button">Open app</a>
   </header>
 }
 function Sample(){
@@ -55,11 +76,75 @@ function Sample(){
     {error&&<div className="script" role="alert">Couldn’t load this sample. <a href={app}>Open the player</a></div>}
   </section>
 }
+const paths = [
+  {
+    id: "mind", name: "Mind", title: "I Got It", icon: AudioLines, image: "at-the-table",
+    headline: "Have the conversation you’ve been waiting for.",
+    description: "Record your side of the conversation. Choose a voice to answer you, or write the words you’ve always wanted to hear.",
+    invitation: "Meet your younger self, your future self, or someone you imagine waiting for you at the kitchen table.",
+    thought: "Somebody’s already set a place for you.",
+    href: conversation, action: "Build a conversation",
+  },
+  {
+    id: "body", name: "Body", title: "Body Mandala", icon: Orbit, image: "body-mandala",
+    headline: "Explore the world within you.",
+    description: "Follow fifteen points of awareness through an interactive visualization of light and movement. Rest your attention somewhere specific or take a guided journey through the whole mandala.",
+    invitation: "Choose your intention, your soundscape and your pace.",
+    thought: "What does it feel like to be here, right now?",
+    href: mandala, action: "Explore Body Mandala",
+  },
+  {
+    id: "sky", name: "Sky", title: "Flight Meditation", icon: Feather, image: "flight-sky",
+    headline: "Remember what it feels like to fly.",
+    description: "Glide above floating islands. Steer with subtle movements of your hand or the touch of a finger. Each golden ring plays a note, creating a little melody as you fly.",
+    invitation: "Three minutes of breathing, moving and playing.",
+    thought: "The sky is yours.",
+    href: flight, action: "Take flight",
+  },
+]
+
+function ThreeWays(){
+  return <section id="ways" aria-labelledby="ways-title" className="ways">
+    <div className="waysIntro">
+      <h2 id="ways-title">Three ways home</h2>
+      <p>Mind. Body. Sky. Choose what feels right today.</p>
+    </div>
+    <div className="paths">
+      {paths.map(({id,name,title,icon:Icon,image,headline,description,invitation,thought,href,action})=>
+        <article className={"path "+id} key={id}>
+          <div className="scene" aria-hidden="true">
+            <img loading="lazy" decoding="async" src={'/'+image+'.webp'} width="960" height="540" alt=""/>
+            {id==="sky" && <div className="rings"><i/><i/><i/></div>}
+          </div>
+          <div className="pathBody">
+            <div className="label"><Icon size={18}/>{name}</div>
+            <h3>{title}</h3>
+            <p className="hook">{headline}</p>
+            <p>{description}</p>
+            <p>{invitation}</p>
+            <p className="thought">{thought}</p>
+            <a className="button" href={href}>{action}</a>
+          </div>
+        </article>
+      )}
+    </div>
+    <div className="choice">
+      <h3 className="label">What makes Floviate different?</h3>
+      <p>Sometimes you want someone to guide you.<br/>
+        Sometimes you want to hear yourself.<br/>
+        <em>Sometimes you just want to fly.</em>
+      </p>
+      <p>Floviate gives you room to choose.</p>
+      <a href={app} className="button secondary">Open Floviate</a>
+    </div>
+  </section>
+}
+
 const steps=[
   {title:"Choose a feeling",icon:Heart,art:"lake",text:<>Which feeling would you like a little more of today? Pick <b>Relief</b>, <b>Joy</b> or <b>Belonging</b>.</>,link:app,label:"Choose a feeling"},
   {title:"Set the pace",icon:SlidersHorizontal,art:"snow",text:<>Choose <b>3, 5 or 10 minutes</b> and tap <b>Begin meditation</b>. Want to change the story, background or pauses? Tap <b>Customize this session</b>.</>,link:app+"#guide",label:"See the quick guide"},
   {title:"Record a whole session",icon:Mic,art:"home",text:<>Tap <b>Record my voice</b> and preview the script. Tap <b>Record full session</b> and allow the microphone. Read along or speak freely. Listen back, then save in your browser or download the audio.</>,link:app+"#record",label:"Open the recorder"},
-  {title:"Build a conversation",icon:MessageCircle,art:"lake",text:<>Tap <b>Write my own</b> and type a reply. Try voices on your device, or pick a prerecorded reply. Record your side, tap <b>Play both</b>, then <b>Use this exchange</b>.</>,link:app+"#conversation",label:"Open the conversation builder"}
+  {title:"Build a conversation",icon:MessageCircle,art:"lake",text:<>Tap <b>Write my own</b> and type a reply. Try voices on your device, or pick a prerecorded reply. Record your side, tap <b>Play both</b>, then <b>Use this exchange</b>.</>,link:conversation,label:"Open the conversation builder"}
 ];
 function Guide(){
   const [step,pick]=useState(0)
@@ -67,11 +152,11 @@ function Guide(){
     <div><div className="label">How it works</div><h2>Make it yours.</h2>
     {steps.map(({title,icon:Icon,text,link,label},i)=><div className="step" key={i}>
       <h3><button aria-expanded={step===i} aria-controls={'step-'+i} onClick={()=>pick(step===i?-1:i)}><Icon size={21}/>{title}<ChevronDown size={20}/></button></h3>
-      <div className="tip" hidden={step!==i} id={'step-'+i}><p>{text}</p><a className="textlink" href={link}>{label} <ArrowUpRight size={17}/></a></div>
+      <div className="tip" hidden={step!==i} id={'step-'+i}><p>{text}</p><a className="textlink" href={link}>{label}</a></div>
     </div>)}
     </div>
     <figure><img src={'/'+(steps[step]?.art||'home')+'.svg'} alt="" width="330" height="330"/>
-      <figcaption>{step===0?"“Somebody’s already set a place for you.”":step===1?"“Stay with one breath as it turns, all by itself, into the next.”":"“You’re home. I’ve got it from here.”"}</figcaption></figure>
+      <figcaption>{step===0?"“There’s a light on up ahead.”":step===1?"“Stay with one breath as it turns, all by itself, into the next.”":"“You’re home. I’ve got it from here.”"}</figcaption></figure>
   </section>
 }
 
@@ -101,7 +186,7 @@ function Feedback(){
   return <section id="feedback" className="feedback">
     <div className="block">
       <div><div className="label">Feedback · v{version}</div><h2>How did it feel?</h2><p>Was a moment just right? Was a button hard to find? Tell us what you’d like to see in the next version of Floviate.</p></div>
-      {status==="sent"?<div className="sent" role="status"><CircleCheck size={32}/><h3>Thanks for sharing.</h3><p>Your feedback was saved for v{version}.</p><button className="textlink" onClick={()=>{set("");pick("idea")}}>Write another message <ArrowRight size={16}/></button></div>:
+      {status==="sent"?<div className="sent" role="status"><CircleCheck size={32}/><h3>Thanks for sharing.</h3><p>Your feedback was saved for v{version}.</p><button className="textlink" onClick={()=>{set("");pick("idea")}}>Write another message</button></div>:
       <form onSubmit={submit}>
         <fieldset disabled={status==="sending"}><legend>What’s on your mind?</legend>
         <div className="categories">{categories.map(([val,title,Icon])=><label key={val}><input type="radio" name="category" value={val} checked={category===val} onChange={()=>{pick(val);id.current=""}}/><Icon size={16}/>{title}</label>)}</div>
@@ -120,35 +205,33 @@ export default function Home(){
       <Header/>
       <div className="heroBody">
         <div className="intro">
-          <h1>Meditation,<br/><em>in your voice.</em></h1>
-          <p>Choose a guided story, record your own meditation or write both sides of a conversation.</p>
+          <div className="feelings">Relief <span>·</span> Joy <span>·</span> Belonging</div>
+          <h1>A meditation<br/> <em>that sounds like you.</em></h1>
+          <p>Choose how you’d like to feel. Hear the words you’ve been needing. Even in your own voice.</p>
+          <p>Start with a three-minute guided meditation or create something entirely your own.</p>
           <div className="actions">
-            <a href={app} className="button primary"><Play size={16} fill="currentColor"/>Start a session</a>
+            <a href={app} className="button primary" aria-label="Begin · 3 minutes"><Play size={16} fill="currentColor"/>Begin · 3 min</a>
             <a href={app+"#record"} className="button secondary"><Mic size={19}/>Record my voice</a>
           </div>
         </div>
         <Sample/>
       </div>
-      <a className="down" href="#how" aria-label="Explore how it works"><ChevronDown size={22}/></a>
+      <a className="down" href="#ways" aria-label="Explore three ways home"><ChevronDown size={22}/></a>
     </section>
+    <ThreeWays/>
     <Guide/>
     <section id="whats-new" className="release block">
       <div><div className="label">What’s new</div><h2>Coming Home</h2>
       <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div>
-      <a className="flightLink" href={app+"flight/"}>
-        <img src="/flight-wings.svg" width="76" height="35" alt=""/>
-        <span className="label">Just for fun · 3 min</span>
-        <strong>Flight meditation <ArrowUpRight size={21}/></strong>
-        <span>Steer through golden rings with one hand.</span>
-      </a></div>
+      </div>
       <div><h3>What would you love to hear?</h3>
-      <p><a href={app+"#conversation"}>Build a conversation</a> for Relief, Joy or Belonging. Choose <b>Write my own</b> and type the words you’d like to hear. Try the same line in different voices for free, even before you record your side.</p>
+      <p><a href={conversation}>Build a conversation</a> for Relief, Joy or Belonging. Choose <b>Write my own</b> and type the words you’d like to hear. Try the same line in different voices for free, even before you record your side.</p>
       <p>Your browser offers voices from your device. You can also choose prerecorded AI replies from June, Alex and Wren. Pair up to eight recordings with replies and play them inside your meditation.</p>
       <h3>Keep your conversation.</h3>
       <p>Save your recordings, words and voice choices in this browser to edit and replay. Device voices speak during playback. WAV downloads are available for mixes that use only prerecorded replies.</p>
-      <a className="textlink" href="#feedback">Give feedback on v{current} <ArrowRight size={18}/></a></div>
+      <a className="textlink" href="#feedback">Give feedback on v{current}</a></div>
     </section>
     <Feedback/>
-    <footer><Logo/><a href={app+"#guide"}>Quick guide</a><a href="#whats-new">v{current}</a><a href={app}>Open app <ArrowUpRight size={16}/></a></footer>
+    <footer><Logo/><a href={app+"#guide"}>Quick guide</a><a href="#whats-new">v{current}</a><a href={app}>Open app</a></footer>
   </main>
 }
