@@ -8,6 +8,20 @@
       "when": 1798572056960,
       "tag": "0000_loose_nehzno",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798685271997,
+      "tag": "0001_bouncy_thunderbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798685505853,
+      "tag": "0002_chemical_centennial",
+      "breakpoints": true
     }
   ]
 }

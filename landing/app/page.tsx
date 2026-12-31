@@ -43,6 +43,7 @@ function Header(){
       <a href="#how">How it works</a>
       <a href="#whats-new">What’s new</a>
       <a href="#feedback">Feedback</a>
+      <a className="bookNav" href="/sessions">1:1 sessions</a>
     </nav>
     <a href={app} className="open button">Open app</a>
   </header>
@@ -213,6 +214,7 @@ export default function Home(){
             <a href={app} className="button primary" aria-label="Begin · 3 minutes"><Play size={16} fill="currentColor"/>Begin · 3 min</a>
             <a href={app+"#record"} className="button secondary"><Mic size={19}/>Record my voice</a>
           </div>
+          <a href="/sessions" className="bookIntro">Make a meditation with Jacob · $25</a>
         </div>
         <Sample/>
       </div>
@@ -232,6 +234,6 @@ export default function Home(){
       <a className="textlink" href="#feedback">Give feedback on v{current}</a></div>
     </section>
     <Feedback/>
-    <footer><Logo/><a href={app+"#guide"}>Quick guide</a><a href="#whats-new">v{current}</a><a href={app}>Open app</a></footer>
+    <footer><Logo/><a href="/sessions">1:1 sessions</a><a href={app+"#guide"}>Quick guide</a><a href="#whats-new">v{current}</a><a href={app}>Open app</a></footer>
   </main>
 }
