@@ -267,3 +267,9 @@ figcaption{text-wrap:balance}
   .waysIntro p{max-width:24ch;margin:auto}
 }
 @media(prefers-reduced-motion:reduce){.path:hover .scene img{transform:none}}
+
+.bookNav,.bookIntro{color:#efddff;font-weight:700}
+.bookIntro{display:inline-block;padding:12px 0 6px;margin-top:6px;text-shadow:0 1px 4px #03081c,0 0 8px #03081c;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#e9cdff99}
+.bookIntro:hover,.bookNav:hover{color:white}
+@media(min-width:1151px) and (max-width:1390px){header{gap:18px;padding-inline:3.4vw}nav{gap:1.24vw;font-size:.91rem}}
+@media(max-width:820px){.bookIntro{margin-top:2px;font-size:15px}.heroBody{gap:174px}}
