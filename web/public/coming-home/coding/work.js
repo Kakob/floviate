@@ -1,4 +1,5 @@
 import {hero,thumb} from './art.js'
+import {journey} from './journey.js'
 import {engineering} from './engineering.mjs'
 import {weave} from './weave.mjs'
 import {makeBrief,parseScript,toScript,readGuide} from './author.mjs'
@@ -13,7 +14,7 @@ const set=(id,onClick)=>$(id).onclick=onClick
 const el=(tag,content)=>{const element=document.createElement(tag);element.textContent=content;return element}
 const clock=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
 const seed=()=>Math.floor(Math.random()*4294967296)
-const tab=()=>['setup','review','player','complete'].find(id=>!$(id).hidden)
+const tab=()=>['setup','review','player','complete','journey'].find(id=>!$(id).hidden)
 
 let quietMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 let rows=[], notes=[], brief, authored=false, mode='', wasPlaying=false
@@ -22,6 +23,7 @@ let localVoices=[], readAloud=true, previewing=false, pausedVoice=false
 const narration=$('narration')
 let premiumOn=true, track=null, stall
 let log=[], editing=null
+let guided=false, savedAt=-1
 function motion(){
   document.body.classList.toggle('still',quietMotion)
   const label=quietMotion?'Enable ambient motion':'Pause ambient motion'
@@ -40,10 +42,14 @@ function show(id){
   cancelSpeech()
   const preset=Boolean(brief?.preset)
   $('leaveGuide').hidden=!preset
+  $('editGuide').hidden=guided
+  $('passFocus').hidden=!guided||!$('passFocus').textContent
+  text('leaveGuide',guided?'Save & return':'‹ All meditations')
+  text('end',guided?'Reflect':'Finish')
   $('change').hidden=$('fresh').hidden=preset
   text('clear',preset?'All meditations':'Clear session')
-  for(const section of ['setup','review','player','complete'])$(section).hidden=section!==id
-  if(id==='setup'||id==='complete')releaseTrack()
+  for(const section of ['setup','review','player','complete','journey'])$(section).hidden=section!==id
+  if(id==='setup'||id==='complete'||id==='journey')releaseTrack()
   controls()
   for(const title of document.querySelectorAll('.subject'))title.textContent=brief?.task||''
   $('nav').hidden=id!=='setup'
@@ -223,7 +229,7 @@ set('insert',()=>{
 })
 
 // The library has its own mute setting, independent of device speech in the composer.
-const premiumMode=()=>tab()==='setup'?!$('guides').hidden:Boolean(brief?.preset)
+const premiumMode=()=>tab()==='journey'||(tab()==='setup'?!$('guides').hidden:Boolean(brief?.preset))
 const recordedIndex=row=>brief.preset.cues.findIndex(([,line])=>line===row.text)
 function controls(){
   const premium=premiumMode()
@@ -316,7 +322,7 @@ function playTrack(preview=false){
   }
   narration.onended=()=>{
     if(!narration.ended)return
-    if(full)finish()
+    if(full)finish(true)
     else cancelSpeech()
   }
   if(!full)narration.ontimeupdate=()=>{
@@ -407,7 +413,15 @@ function introduce(read=true){
   }
   display()
 }
+function remember(force=false){
+  if(!guided||tab()!=='player')return
+  const now=Math.floor(position)
+  if(!force&&Math.abs(now-savedAt)<3)return
+  path.update(now,rows)
+  savedAt=now
+}
 function pause(){
+  remember(true)
   clearInterval(timer)
   timer=null
   cancelSpeech()
@@ -419,7 +433,8 @@ function tick(){
     position=narration.currentTime+track.shift
   }else position=(performance.now()-origin)/1000
   const where=locate(rows,position)
-  if(where.index===rows.length){finish();return}
+  if(where.index===rows.length){finish(true);return}
+  remember()
   if(where.index!==current){
     current=where.index
     introduce(!track?.full)
@@ -433,11 +448,12 @@ function play(read=true){
   introduce(read)
 }
 function go(t){
-  if(t>=total(rows)){finish();return}
+  if(t>=total(rows)){finish(true);return}
   cancelSpeech()
   position=Math.max(0,t)
   origin=performance.now()-position*1000
   current=locate(rows,position).index
+  remember(true)
   introduce()
 }
 function start(fromStart=false){
@@ -487,6 +503,7 @@ set('editGuide',()=>{
 })
 set('space',()=>{
   rows[current].seconds+=180
+  remember(true)
   cancelSpeech()
   origin=performance.now()-position*1000
   text('voiceError','')
@@ -646,13 +663,19 @@ set('apply',()=>{
   }
 })
 
-function finish(){
+function finish(ended=false){
   pause()
+  if(guided){
+    guided=false
+    path.reflect(ended)
+    transport()
+    return
+  }
   noteList('recap')
   show('complete')
   transport()
 }
-set('end',finish)
+set('end',()=>finish())
 set('copyNotes',()=>copy([brief.task,...notes,value('returnNote')].filter(Boolean).join('\n\n'),'noteStatus','Notes copied.'))
 set('carry',()=>{
   const note=value('returnNote')||notes.at(-1)||''
@@ -683,7 +706,42 @@ function clearSession(){
   transport()
 }
 set('clear',clearSession)
-set('leaveGuide',clearSession)
+// Guided playback uses the same native audio, transcript and quiet controls.
+// Only the preset ID, timing, readiness checks and explicit project notes persist.
+function playStep(preset,step,name){
+  pause()
+  guided=true
+  brief={preset,task:name+' · '+preset.title+' · Pass '+(step.passes+1)}
+  rows=preset.cues.map(([title,text],i)=>({title,text,seconds:step.lengths[i]||60}))
+  savedAt=position=step.position
+  current=locate(rows,position).index
+  log=[]
+  $('log').hidden=true
+  text('passFocus',preset.checks[step.focus]?.[1]||'')
+  show('player')
+  play()
+}
+function leavePath(){
+  if(location.hash==='#guided')history.replaceState(null,'',location.pathname+location.search)
+  pause()
+  guided=false
+  clearSession()
+  $('enterPath').focus({preventScroll:true})
+}
+const path=journey({artwork,show,play:playStep,leave:leavePath})
+set('leaveGuide',()=>{
+  if(!guided){clearSession();return}
+  pause()
+  guided=false
+  path.open()
+  transport()
+})
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#guided'&&tab()==='setup'&&!$('guides').hidden)path.open()
+  else if(location.hash!=='#guided'&&(guided||tab()==='journey'))leavePath()
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)remember(true)})
+if(location.hash==='#guided')path.open()
 window.addEventListener('pagehide',()=>{pause();releaseTrack();request?.abort()})
 
 // Only process a link on page load so navigation cannot replace live work.

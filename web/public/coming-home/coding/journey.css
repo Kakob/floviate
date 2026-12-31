@@ -1,0 +1,120 @@
+/* A second way into Coding. Single meditations still start with one tap. */
+#enterPath{
+  width:100%;display:grid;grid-template-columns:64px 1fr auto;gap:15px;
+  align-items:center;border:1px solid #91e9e05e;border-radius:22px;
+  background:radial-gradient(ellipse at 18% 120%,#31617c47,transparent 60%),
+    linear-gradient(112deg,#143038a6,#242344ad);
+  padding:17px 20px 17px 12px;margin-bottom:28px
+}
+#enterPath svg{width:100%}
+#enterPath b{font-size:1.15rem;letter-spacing:-.02em}
+#studio #pathTeaser{margin:3px 0 0;color:#c8d4e9;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.entryAction{color:var(--mint);font-weight:700}
+#enterPath:hover{border-color:var(--mint)}
+#journey{max-width:1030px;margin:12px auto 0;overflow-wrap:anywhere}
+.pathNav{border-bottom:1px solid var(--stroke);padding-bottom:5px}
+#journey .pathNav button{min-height:46px}
+#journey .onboard{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center;min-height:calc(100svh - 170px);padding:32px 0}
+.pathArt{position:relative;height:clamp(190px,36svh,380px)}
+.pathArt svg{position:absolute;height:100%;width:120%;left:-10%}
+#studio .goals{margin:22px 0}
+#studio .goals label,#studio .readiness label{
+  display:flex;align-items:center;gap:14px;cursor:pointer;min-height:46px;
+  font-size:1rem;line-height:1.42
+}
+#studio .goals label{border:1px solid transparent;border-radius:14px;padding:9px 14px}
+#studio .goals label:hover,#studio .readiness label:hover{background:#b6bfff0a}
+#studio .goals label:has(:checked){background:#76d8dd12;border-color:#89ebde60}
+#studio .goals small{margin:1px 0 0}
+#journey input:is([type=radio],[type=checkbox]){flex:none;margin:0;width:20px;height:20px;cursor:pointer}
+#studio #journey legend,#studio #journey .createPath>label{font-weight:700;font-size:1rem}
+#journey .overview{display:grid;grid-template-columns:minmax(235px, .84fr) minmax(0,1.22fr);gap:32px 7%;padding:38px 0;align-items:start}
+#journey .projectHeading{grid-column:1/-1}
+#journey h1,.projectHeading{outline:none}
+#journey .projectHeading h1,#journey .projectList h1{font-size:clamp(1.9rem,3vw,2.55rem);line-height:1.19}
+.eyebrow{display:block;color:var(--accent,var(--mint));font-weight:700;font-size:.91rem;margin-bottom:8px;letter-spacing:.015em}
+#journey .pathPane{grid-column:2;grid-row:2;padding:clamp(23px,2.4vw,34px);border-radius:26px;
+  background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--accent,var(--mint)) 8%,transparent),transparent 58%),#16192bad;
+  border:1px solid #babff538}
+#studio .pathPane h2{font-size:clamp(1.65rem,2.6vw,2.15rem);margin-bottom:10px;line-height:1.27}
+.pathPane .intro,.suggestion p,.pathHistory p{font-size:1rem;color:#cfd2e7;line-height:1.55}
+.pathPane .intro{margin-bottom:22px}
+#studio .pathPane .large{padding:10px 18px;text-wrap:balance}
+#studio .pathPane .alternate{width:100%;min-height:44px;line-height:1.35}
+#studio .pathPane .readiness{margin:24px 0 16px}
+#studio .readiness label{padding:8px 0;align-items:flex-start}
+#studio .readiness label:has(:checked){color:var(--mint)}
+#studio .readiness input[type=checkbox]{margin-top:2px}
+#studio .write{display:block;margin:20px 0;font-size:1rem}
+#studio .write .field{background:#0c1021aa}
+.lastNote{border-left:2px solid var(--accent,var(--mint));padding-left:15px;margin:0 0 20px;
+  white-space:pre-wrap;max-height:9rem;overflow:auto}
+#studio .lastNote small{margin:0 0 5px;color:var(--accent,var(--mint))}
+.suggestion{border-top:1px solid var(--stroke);padding:18px 0 0}
+.suggestion h3{font:1.35rem/1.35 var(--serif);margin:6px 0}
+.suggestion p{margin-bottom:16px}
+.pathMap{grid-column:1;grid-row:2}
+#studio .pathMap h2{font:700 1rem DM,system-ui,sans-serif;letter-spacing:0;color:#d2d5ec;margin:0 0 14px}
+#studio .pathStep{border:1px solid transparent;border-radius:17px;width:100%;min-height:72px;
+  display:grid;grid-template-columns:48px 1fr auto;gap:14px;text-align:left;padding:10px 14px 10px 10px;position:relative}
+#studio .pathStep[aria-current]{background:#94dfd712;border-color:#89ebde50}
+.pathStep+.pathStep::before{position:absolute;left:33px;top:-13px;height:24px;border-left:1px dashed #aaa8d168;content:''}
+.stageIcon,.stageIcon svg{display:block;width:48px;height:48px;stroke:none;fill:none}
+.stageIcon.symbol{font:1.14rem var(--mono);color:#c5c4e6;border-radius:50%;border:1px solid var(--stroke);display:grid;place-items:center}
+.stepLabel{font-size:1rem;line-height:1.3;font-weight:700}
+#studio .stepLabel small{margin:4px 0 0;font-weight:400}
+#studio .pathStep[aria-current] small,.tick{color:var(--mint)}
+#journey .pathMap details{margin-top:10px;border-top:1px solid var(--stroke)}
+#journey .pathMap details+details{margin-top:0}
+#journey .extraStep{display:flex;padding-left:20px}
+#studio .storageHint{margin-top:15px}
+.pastPass{padding:10px 0;border-top:1px solid var(--stroke)}
+.pathHistory p{margin:7px 0;white-space:pre-wrap}
+#passFocus{color:var(--mint);font-size:.97rem;max-width:38em;margin:7px auto 0;text-wrap:balance}
+#saveWarning{color:#ffdfab;max-width:640px;margin:15px auto}
+.projectList{max-width:620px;margin:36px auto}
+.projectList .large{margin-top:20px}
+.projectList .minor{margin-bottom:22px}
+.projectEntry{display:flex;justify-content:space-between;align-items:center;gap:10px;border-block-start:1px solid var(--stroke)}
+.projectEntry .chooseProject{display:block;text-align:left;flex:1;padding:17px 0;border-radius:0;min-width:0;overflow-wrap:anywhere}
+#studio .chooseProject b{font-size:1.1rem}
+#studio .chooseProject small{margin:3px 0 0}
+#studio .projectEntry .text{font-size:.94rem;color:#f3bcbc}
+.confirmDelete{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:15px 0}
+.confirmDelete span{width:100%}
+@media(max-width:810px){
+  #enterPath{padding:12px;gap:11px;grid-template-columns:48px 1fr auto;margin:0 0 21px;border-radius:18px}
+  #enterPath b{font-size:1.06rem}
+  #studio #pathTeaser{font-size:.88rem}
+  #journey{max-width:540px;margin-top:8px}
+  #journey .onboard{display:block;min-height:0;padding:10px 0}
+  .pathArt{height:clamp(76px,12svh,128px)}
+  .pathArt svg{left:0;width:100%}
+  .createPath{margin-top:22px}
+  #studio .goals{margin:18px 0}
+  #studio .goals label{padding:8px 10px}
+  #journey .overview{display:flex;flex-direction:column;align-items:stretch;gap:21px;padding:23px 0}
+  #journey .projectHeading h1{font-size:1.85rem}
+  #journey .pathPane{padding:19px 16px 15px;border-radius:21px}
+  .pathMap{margin-top:6px}
+  #studio .pathPane .readiness{margin:19px 0 14px}
+  #studio .pathPane .large{font-size:1rem}
+  #studio .readiness label{gap:11px}
+  .eyebrow{margin-bottom:5px}
+  #studio .pathStep{min-height:67px;padding:8px 12px 8px 10px}
+  .pathStep+.pathStep::before{height:19px;top:-10px}
+  #player:has(#passFocus:not([hidden])) #liveArt{height:clamp(76px,13svh,128px)}
+}
+@media(max-width:375px){
+  #enterPath{grid-template-columns:40px 1fr auto;padding:10px;gap:8px}
+  #studio #journey .pathNav{gap:5px}
+  #studio #journey .pathNav button{font-size:.88rem}
+  #studio .goals label{gap:10px}
+}
+@media(max-width:350px){
+  #speak span{display:none}
+  #speak{padding:0}
+  #enterPath{grid-template-columns:40px 1fr}
+  #pathAction{display:none}
+}

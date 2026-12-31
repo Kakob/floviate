@@ -166,3 +166,89 @@ assert(sizing(300,240).count>=3)
 assert.equal(sizing(7200,60).count,24)
 assert.equal(await deviceReady(),false)
 console.log('Verified dynamic engineering sessions, observations, time budgets, styles and variations.')
+
+const {project, pathOf, advice, record, checkpoint, progress, investigate, readProjects} = await load('development')
+const restore = (...list) => readProjects(JSON.stringify(list))
+for (const [goal,first] of Object.entries({idea:'bloom', feature:'click', bug:'flight', improve:'focus', read:'click'})) {
+  const p = project('Project',goal,goal)
+  assert.equal(p.current,first)
+  assert.equal(pathOf(p).includes('release'),goal!=='read')
+  for (const id of p.route) {
+    assert.equal(p.current,id)
+    for (const mark of [0,1,3]) {
+      p.steps[id].mark=mark
+      const {repeat,question,cue}=advice(p)
+      assert(repeat && question.trim() && engineering.find(g=>g.id===id).cues[cue])
+    }
+    p.steps[id].mark=7
+    assert.equal(advice(p).repeat,false)
+    record(p,false)
+    assert(p.steps[id].done)
+  }
+  assert.equal(p.current,'verify')
+}
+
+// Leave during extra quiet time, switch projects, then return to the same prompt.
+const idea = project('Flight controls','idea','a')
+const other = project('Sound','idea','b')
+const lengths = [60,240,60,60,60,60]
+checkpoint(idea.steps.bloom,183.9,lengths)
+const [sound,flight] = restore(other,idea)
+assert.equal(sound.steps.bloom.position,0)
+assert.equal(flight.steps.bloom.position,183)
+assert.deepEqual(locate(flight.steps.bloom.lengths.map(seconds=>({seconds})),183),{index:1,start:60})
+assert.match(progress(flight),/Resume/)
+checkpoint(flight.steps.bloom,540,lengths)
+assert.equal(flight.steps.bloom.position,539)
+Object.assign(flight.steps.bloom,{reflect:true,mark:5,note:'One hand or many?'})
+const [saved] = restore(flight)
+assert.match(progress(saved),/Reflect/)
+assert.equal(saved.steps.bloom.passes,0)
+assert.equal(advice(saved).cue,3) // The only open question concerns relationships.
+record(saved,true)
+assert.equal(saved.current,'bloom')
+assert.equal(saved.steps.bloom.focus,1)
+assert.equal(saved.steps.bloom.position,0)
+assert.equal(saved.steps.bloom.done,false)
+assert.match(progress(saved),/Repeat/)
+assert.equal(saved.history[0].note,'One hand or many?')
+record(saved,false) // The listener can move on with an open question.
+assert.equal(saved.steps.bloom.passes,2)
+assert.equal(saved.current,'click')
+saved.current='focus' // Visiting a later practice must not complete a skipped one.
+record(saved,false)
+assert.equal(saved.current,'click')
+record(saved,false)
+assert.equal(saved.current,'verify')
+investigate(saved)
+assert.equal(saved.current,'flight')
+saved.steps.flight.mark=7
+record(saved,false)
+assert.equal(saved.current,'verify')
+investigate(saved)
+assert.equal(saved.steps.flight.mark,0)
+assert.equal(saved.steps.flight.passes,1)
+assert.equal(saved.route.filter(id=>id==='flight').length,1)
+assert.deepEqual(restore(saved),[saved])
+
+// A targeted replay can be interrupted before the first playback tick.
+const jumping = project('Copy semantics','feature','c')
+checkpoint(jumping.steps.click,180,Array(6).fill(60))
+assert.equal(restore(jumping)[0].steps.click.position,180)
+jumping.current='verify'
+investigate(jumping)
+const [debugging]=restore(jumping)
+record(debugging,false)
+assert.equal(debugging.current,'verify')
+assert.equal(debugging.steps.click.done,false)
+assert.equal(debugging.steps.click.position,180)
+assert.deepEqual(readProjects(null),[])
+assert.throws(()=>readProjects('{'))
+assert.throws(()=>restore(idea,idea))
+assert.throws(()=>restore({...idea,current:'constructor'}))
+for (const invalid of [{position:-1},{position:540},{lengths:[60]},{focus:9},{mark:8}]) {
+  const broken=structuredClone(idea)
+  Object.assign(broken.steps.bloom,invalid)
+  assert.throws(()=>restore(broken))
+}
+console.log('Verified guided routes, repeat recommendations, project recovery and debugging loops.')

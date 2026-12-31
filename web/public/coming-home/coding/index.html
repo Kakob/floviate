@@ -9,8 +9,9 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="coding.css">
 <link rel="stylesheet" href="work.css">
+<link rel="stylesheet" href="journey.css">
 <script src="../device-speech.js"></script>
-<script type="module" src="work.js?v=premium1"></script>
+<script type="module" src="work.js?v=guided1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,6 +43,19 @@
    <p>Keep your work open. Follow one question at a time.</p>
   </div>
   <div id="guides" class="shelf">
+   <a id="enterPath" href="#guided">
+    <svg viewBox="0 0 68 64" fill="none" aria-hidden="true">
+     <defs><radialGradient id="starglow"><stop stop-color="#ffedbf" stop-opacity=".6"/><stop offset="1" stop-color="#9584fc" stop-opacity="0"/></radialGradient></defs>
+     <circle cx="47" cy="17" r="20" fill="url(#starglow)"/>
+     <path d="M8 50Q16 36 31 39T47 17" stroke="#b4dcd9" stroke-width="1.3" stroke-dasharray="2 3"/>
+     <path d="M8 50Q9 17 47 17T32 57Q12 58 8 50Z" stroke="#acbffe" opacity=".35"/>
+     <circle cx="8" cy="50" r="4.2" fill="#9deddf"/><circle cx="31" cy="39" r="3.7" fill="#c2b3ff"/>
+     <circle cx="8" cy="50" r="8" stroke="#9deddf" opacity=".33"/><circle cx="31" cy="39" r="7" stroke="#c2b3ff" opacity=".3"/>
+     <path d="M47 4Q48 16 59 17Q48 18 47 30Q46 18 35 17Q46 16 47 4M19 12Q20 17 24 18Q20 19 19 24Q18 19 14 18Q18 17 19 12" fill="#ffe9bd"/>
+    </svg>
+    <span><b>Guided Development</b><small id="pathTeaser">Start a project and find your next meditation.</small></span>
+    <span class="entryAction" id="pathAction">Start</span>
+   </a>
    <h2>Choose a meditation</h2>
    <div id="list"></div>
    <div class="flex foot">
@@ -85,6 +99,14 @@
   </form>
  </section>
 
+ <section id="journey" aria-label="Guided Development" hidden>
+  <div class="flex between pathNav">
+   <button class="text" id="pathExit">Meditation library</button>
+   <button class="text" id="pathProjects" hidden>My projects</button>
+  </div>
+  <div id="pathContent"></div>
+ </section>
+ <p class="minor" id="saveWarning" role="alert" hidden></p>
  <section id="review" class="panel" hidden>
   <div class="flex between"><button class="text" id="return">Edit problem</button><button class="text" id="scriptEdit">Edit full script</button></div>
   <h1 tabindex="-1">Your meditation</h1>
@@ -106,6 +128,7 @@
  <section id="player" class="panel" hidden>
   <div class="flex between"><button class="text" id="leaveGuide" hidden>‹ All meditations</button><button class="text" id="editGuide">Edit session</button><button class="text" id="end">Finish</button></div>
   <p class="subject"></p>
+  <p id="passFocus" hidden></p>
   <div id="liveArt" aria-hidden="true"></div>
   <div class="listening">
    <h2 id="phase" tabindex="-1"></h2>
