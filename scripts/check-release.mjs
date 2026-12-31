@@ -15,7 +15,8 @@ const required = [
   'index.html', 'performance.js', 'player.js', 'conversation.js',
   'flight/index.html', 'flight/hand-worker.js', 'flight/guided-flight.js',
   'mandala/index.html', 'mandala/studio.js',
-  'coding/index.html', 'coding/art.js', 'coding/experiments.js', 'coding/practices.mjs',
+  'coding/index.html', 'coding/studies.html', 'coding/author.mjs', 'coding/weave.mjs', 'coding/session.mjs',
+  'coding/art.js', 'coding/experiments.js', 'coding/practices.mjs',
 ]
 const read = p => readFileSync(join(root, p), 'utf8')
 const files = new Set()

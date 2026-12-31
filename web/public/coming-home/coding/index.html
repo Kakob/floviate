@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070912">
 <title>The pleasure of coding · Floviate</title>
-<meta name="description" content="Four short guided coding meditations. Move a light, grow a flower, feel a turn, or follow one line of your own code.">
+<meta name="description" content="Compose a guided meditation for the engineering problem in front of you. Adjust the questions and silences as you work.">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="coding.css">
-<script type="module" src="coding.js"></script>
+<link rel="stylesheet" href="work.css">
+<script src="../device-speech.js"></script>
+<script type="module" src="work.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,50 +34,137 @@
   <button id="speak" aria-pressed="true"><svg><use href="#voice"/></svg><span>Voice on</span></button>
  </div>
 </header>
-<main>
- <section id="library" aria-labelledby="title">
+<main id="studio">
+ <section id="setup" class="spread">
   <div class="welcome">
    <div id="bloomArt" aria-hidden="true"></div>
-   <h1 id="title">The pleasure of coding</h1>
-   <p>Stay with the moment a line of code comes alive.</p>
+   <h1>The pleasure of coding</h1>
+   <p>Bring a hard problem. Listen while you work.</p>
   </div>
-  <div class="shelf">
-   <h2>Choose a meditation</h2>
-   <div id="list"></div>
-   <p class="note">Play here with a fingertip. No setup needed.</p>
-  </div>
- </section>
- <section id="practice" hidden aria-labelledby="name">
-  <div class="top">
-   <button id="leave"><svg><use href="#close"/></svg>All practices</button>
-   <h1 id="name" tabindex="-1"></h1>
-  </div>
-  <div class="workspace">
-   <div class="experiment">
-    <div id="scene"></div>
-    <div id="tools"></div>
-   </div>
-   <div class="guidance">
-    <p id="cue" aria-live="polite"></p>
-    <div id="transport">
-     <div class="time">
-      <span id="elapsed">0:00</span>
-      <input id="seek" aria-label="Meditation position" type="range" min="0" max="120" value="0" step="1">
-      <span>2:00</span>
-     </div>
-     <div class="buttons">
-      <button aria-label="Previous prompt" id="back"><svg><use href="#prev"/></svg></button>
-      <button aria-label="Pause" id="toggle"><svg><use href="#pause"/></svg></button>
-      <button aria-label="Next prompt" id="next"><svg><use href="#forward"/></svg></button>
-     </div>
+  <form id="brief" autocomplete="off">
+   <h2><label for="task">What are you working on?</label></h2>
+   <textarea id="task" class="field" required maxlength="600" rows="3" placeholder="I’m tracking down why a player jumps back to the beginning when I edit a session mid-playback."></textarea>
+   <details id="background">
+    <summary>Add context or code</summary>
+    <label for="context">What do you know so far?</label>
+    <textarea id="context" class="field" rows="5" maxlength="9000" spellcheck="false" autocapitalize="off" placeholder="Expected behavior, what you observed, two designs you’re weighing, or a relevant excerpt…"></textarea>
+    <small>Skip secrets and sensitive details. Text here stays in this tab unless you copy it out.</small>
+    <label class="anchor" for="touchstone">A thought to return to <small>Optional, spoken as written</small></label>
+    <input id="touchstone" class="field" maxlength="105" placeholder="Let me enjoy the moment I almost understand.">
+   </details>
+   <fieldset>
+    <legend>Where should your attention go?</legend>
+    <div class="pick" id="styles">
+     <label><input type="radio" name="style" value="sensory">Body</label>
+     <label><input type="radio" name="style" value="mixed" checked>Both</label>
+     <label><input type="radio" name="style" value="technical">Problem</label>
     </div>
-    <div id="after" hidden><button id="again" class="primary"><svg><use href="#loop"/></svg>Listen again</button><button id="other">All practices</button></div>
-    <div id="notice" role="status"></div>
+    <small id="styleHint">Move between the technical question and the feeling of thinking it through.</small>
+   </fieldset>
+   <div class="pair">
+    <label>Minutes<input id="minutes" class="field" type="number" inputmode="numeric" min="3" max="120" step="1" required value="15"></label>
+    <label>Guidance<select id="pace" class="field"><option value="60">Frequent</option><option value="120" selected>Spacious</option><option value="240">Mostly quiet</option></select></label>
+    <label>Working on<select class="field" id="kind"><option value="auto">Auto</option><option value="debug">Debugging</option><option value="design">Design</option><option value="read">Understanding</option><option value="build">Building</option><option value="verify">Verifying</option></select></label>
    </div>
-  </div>
+   <p id="durationHint" class="minor"></p>
+   <button type="submit" id="make" class="large">Compose meditation</button>
+   <p class="minor centered">Compose locally from a bank of prompts, or bring in a freshly written meditation below.</p>
+   <button type="button" id="draft" class="text" hidden>Return to my draft</button>
+   <div class="flex foot">
+    <button type="button" id="authorOpen" class="secondary">Use ChatGPT or my script</button>
+    <a href="studies.html">Short studies</a>
+   </div>
+  </form>
  </section>
- <audio id="guide" preload="none" playsinline></audio>
- <noscript>Enable JavaScript to open the meditations.</noscript>
+
+ <section id="review" class="panel" hidden>
+  <div class="flex between"><button class="text" id="return">Edit problem</button><button class="text" id="scriptEdit">Edit full script</button></div>
+  <h1 tabindex="-1">Your meditation</h1>
+  <p class="subject"></p>
+  <div class="meta"><span id="summary"></span><button class="text" id="variation">New variation</button></div>
+  <button id="begin" class="large"><svg><use href="#play"/></svg>Begin meditation</button>
+  <button id="restart" class="text" hidden>Start over from the first prompt</button>
+  <div class="voiceSettings">
+   <label>Guidance voice<select class="field" id="voiceList"></select></label>
+   <button class="secondary" id="preview">Listen</button>
+  </div>
+  <p class="minor" id="voiceNote"></p>
+  <p class="minor">Each prompt is followed by quiet time to work. Edit the words or adjust the seconds until the next prompt.</p>
+  <p id="reviewStatus" role="status" class="minor"></p>
+  <div id="timeline"></div>
+  <div class="flex between"><button class="text" id="insert">Add a prompt</button><button id="toTop" class="secondary">Back to top</button></div>
+ </section>
+
+ <section id="player" class="panel" hidden>
+  <div class="flex between"><button class="text" id="editGuide">Edit session</button><button class="text" id="end">Finish</button></div>
+  <p class="subject"></p>
+  <div id="liveArt" aria-hidden="true"></div>
+  <div class="listening">
+   <h2 id="phase" tabindex="-1"></h2>
+   <p id="words" aria-live="polite"></p>
+  </div>
+  <div class="time">
+   <span id="elapsed">0:00</span>
+   <input id="seek" aria-label="Meditation position" type="range" min="0" max="900" value="0" step="1">
+   <span id="total"></span>
+  </div>
+  <div class="buttons">
+   <button aria-label="Previous prompt" id="back"><svg><use href="#prev"/></svg></button>
+   <button aria-label="Pause" id="toggle"><svg><use href="#pause"/></svg></button>
+   <button aria-label="Next prompt" id="next"><svg><use href="#forward"/></svg></button>
+  </div>
+  <p class="minor" id="until"></p>
+  <div class="flex respond">
+    <button id="change" class="primary">Check in</button>
+    <button id="space" class="secondary">+3 min quiet</button>
+    <button id="fresh" class="text">Another question</button>
+  </div>
+  <p class="minor" id="voiceError" role="status"></p>
+  <details id="log" hidden><summary>My observations</summary><div id="notes"></div></details>
+ </section>
+
+ <section id="complete" class="panel" hidden>
+  <div id="restArt" aria-hidden="true"></div>
+  <h1 tabindex="-1">A place to return to</h1>
+  <p class="subject"></p>
+  <div id="recap"></div>
+  <label for="returnNote">What would you like to remember next time?</label>
+  <textarea class="field" rows="3" id="returnNote" maxlength="1000" placeholder="An observation, a question, or how it felt…"></textarea>
+  <div class="flex"><button id="copyNotes" class="text">Copy notes</button><button id="clear" class="text">Clear session</button></div>
+  <p id="noteStatus" class="minor" role="status"></p>
+  <div class="flex"><button id="carry" class="primary">Continue with this insight</button><button id="againWork" class="secondary">Replay</button></div>
+ </section>
+
+ <dialog id="check" aria-labelledby="checkTitle">
+  <div class="flex between"><h2 id="checkTitle">Where are you now?</h2><button class="close" aria-label="Cancel check-in"><svg><use href="#close"/></svg></button></div>
+  <div class="pick signals">
+   <label><input name="signal" type="radio" value="stuck" checked>I’m stuck</label>
+   <label><input name="signal" type="radio" value="surprise">Unexpected result</label>
+   <label><input name="signal" type="radio" value="insight">Something clicked</label>
+   <label><input name="signal" type="radio" value="overload">Overwhelmed</label>
+   <label><input name="signal" type="radio" value="flow">In the flow</label>
+  </div>
+  <label for="observation">What changed? <small>Optional</small></label>
+  <textarea id="observation" class="field" rows="3" maxlength="1000" placeholder="I can reproduce it only when…"></textarea>
+  <p id="changeHint" class="minor"></p>
+  <button class="large" id="adapt">Adapt my guidance</button>
+  <button class="text" id="authorFollow">Write the next prompts with ChatGPT</button>
+ </dialog>
+ <dialog id="author" aria-labelledby="authorTitle">
+  <div class="flex between"><h2 id="authorTitle">Your own guidance</h2><button class="close" aria-label="Cancel script editing"><svg><use href="#close"/></svg></button></div>
+  <div id="modelChoices">
+   <p>For a meditation written around the details of your problem, copy the brief into ChatGPT, then paste its reply below.</p>
+   <details><summary>Review the brief before sharing</summary><textarea class="field" id="briefText" rows="6"></textarea></details>
+   <small>This includes your context and observations. Only share material you have permission to share.</small>
+   <div class="flex"><button class="secondary" id="copyBrief">Copy brief</button><button class="text" hidden id="model">Use device AI</button></div>
+  </div>
+  <label for="script">Your script</label>
+  <small>One prompt per line. Use “Title | Words to hear” or just the words. Up to 24 prompts of 260 characters.</small>
+  <textarea id="script" class="field" rows="6" maxlength="16000" placeholder="Paste a meditation or write your own…"></textarea>
+  <div class="flex between"><button class="text" id="copyScript">Copy script</button><button class="primary" id="apply">Use script</button></div>
+  <p class="minor" role="status" id="authorStatus"></p>
+ </dialog>
+ <noscript>Enable JavaScript to compose and play a meditation.</noscript>
 </main>
 </body>
 </html>
