@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="journey.css">
 <script src="../device-speech.js"></script>
 <script type="module" src="work.js?v=guided1"></script>
-<script type="module" src="../support.js"></script>
+<script type="module" src="../support.js?v=footer1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -165,7 +165,6 @@
   <div class="flex"><button id="copyNotes" class="text">Copy notes</button><button id="clear" class="text">Clear session</button></div>
   <p id="noteStatus" class="minor" role="status"></p>
   <div class="flex"><button id="carry" class="primary">Continue with this insight</button><button id="againWork" class="secondary">Replay</button></div>
-  <floviate-support></floviate-support>
  </section>
 
  <dialog id="check" aria-labelledby="checkTitle">
@@ -200,5 +199,6 @@
  <audio id="narration" preload="none" playsinline></audio>
  <noscript>Enable JavaScript to compose and play a meditation.</noscript>
 </main>
+<floviate-footer id="footer"></floviate-footer>
 </body>
 </html>

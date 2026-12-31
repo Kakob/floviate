@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteFooter } from "./site-footer";
 
 export const metadata: Metadata = {
   title: "Floviate · A meditation that sounds like you",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" }
 };
 export default function Layout({children}: {children: React.ReactNode}) {
-  return <html lang="en"><body>{children}</body></html>
+  return <html lang="en"><body>{children}<SiteFooter /></body></html>
 }

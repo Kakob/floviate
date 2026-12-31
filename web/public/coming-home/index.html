@@ -48,7 +48,7 @@
 <script src="speech-timeline.js" defer></script>
 <script src="conversation.js" defer></script>
 <script src="welcome.js" defer></script>
-<script type="module" src="support.js"></script>
+<script type="module" src="support.js?v=footer1"></script>
 <script src="builder.js?v=29" defer></script>
 <link rel="stylesheet" href="performance.css?v=29">
 </head>
@@ -130,7 +130,6 @@
         <p id="introInfo" role="status" hidden></p>
         <div id="afterSession" hidden>
           <a href="https://floviate.com/?v=0.5.0#feedback">How did it feel? Give feedback</a>
-          <floviate-support></floviate-support>
         </div>
         <button class="conversationLaunch" id="conversationEntry" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#talk"/></svg>Build a conversation</button>
         <button id="customize"><svg aria-hidden="true"><use href="#sliders"/></svg>Customize this session</button>
@@ -183,11 +182,9 @@
   </div>
   <button class="pill" id="hearMessage" hidden><svg aria-hidden="true"><use href="#ear"/></svg>Hear my message <span></span></button>
   <button class="pill" id="toIntro">Back to simple sessions</button>
-  <nav class="playerLinks" aria-label="Help and updates">
+  <nav class="playerLinks" aria-label="Player tools">
     <button type="button" data-performance aria-haspopup="dialog" hidden>Performance</button>
     <button id="openGuide" aria-haspopup="dialog">Quick guide</button>
-    <a href="https://floviate.com/#whats-new">v0.5.0 · What’s new</a>
-    <a href="https://floviate.com/?v=0.5.0#feedback">Feedback</a>
   </nav>
   <section id="builder" aria-labelledby="buildTitle">
     <div class="builderHead">
@@ -245,6 +242,7 @@
     <div id="result" role="status" class="sr-only"></div>
   </section>
 </main>
+<floviate-footer id="footer"></floviate-footer>
 <audio id="audio" preload="metadata" playsinline></audio>
 <dialog id="composePanel" aria-labelledby="composeTitle">
   <div class="composeHead"><div><div class="eyebrow left" id="composeType"></div><h2 id="composeTitle"></h2></div>

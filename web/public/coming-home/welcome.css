@@ -5,7 +5,7 @@
 #hearMessage{color:#e6e0ff;background:#c1a6ff13;border-color:#c1a6ff45;margin:4px 0}
 #hearMessage span{color:#c7c1dc;font:.84rem Clock,monospace}
 .inSession #hearMessage{display:none}
-.playerLinks{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 clamp(14px,4vw,34px);font-size:.9rem;color:#c0bcd6;margin:0 auto 16px;padding:0 8px}
+.playerLinks{display:flex;width:100%;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 clamp(14px,4vw,34px);font-size:.9rem;color:#c0bcd6;margin:0 auto 16px;padding:0 8px}
 .playerLinks>*{min-height:44px;text-decoration:none}
 #openGuide{color:#cfc3ff}
 .guideBrand{display:flex;align-items:center;gap:7px;color:#f0edff;font-size:1.15rem;font-weight:700;letter-spacing:-.04em;margin:0 32px 25px 0}
