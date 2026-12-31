@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="practice.css?v=ring-notes-2">
 <link rel="stylesheet" href="rig.css?v=ring-notes-2">
 <link rel="stylesheet" href="../performance.css?v=29">
+<script type="module" src="../support.js"></script>
+<style>
+ #app:not([data-state="finished"][data-flight="guided"]) ~ #sheet floviate-support{display:none}
+</style>
 </head>
 <body>
 <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -83,6 +87,7 @@
  <img src="crest.svg" width="86" height="34" alt="" id="crest">
  <h2 id="heading" tabindex="-1"></h2>
  <div id="body"></div>
+ <floviate-support></floviate-support>
 </dialog>
 <audio id="guide" playsinline preload="none" src="internal-gymnastics.mp3"></audio>
 <audio id="wind" playsinline preload="none" src="wind.mp3" loop></audio>
