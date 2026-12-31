@@ -6,6 +6,7 @@ import waves from "./waves.json";
 const app = "https://app.floviate.com/";
 const mandala = app + "mandala/";
 const flight = app + "flight/";
+const guided = app + "coding/#guided";
 const conversation = app + "#conversation";
 const current = "0.5.0";
 const releases = [current, "0.4.0", "0.3.0", "0.2.0"];
@@ -40,6 +41,7 @@ function Header(){
       <a href="#ways">Three ways home</a>
       <a href={mandala}>Body Mandala</a>
       <a href={flight}>Flight meditation</a>
+      <a href={guided}>Coding</a>
       <a href="#how">How it works</a>
       <a href="#whats-new">What’s new</a>
       <a href="#feedback">Feedback</a>
@@ -221,7 +223,18 @@ export default function Home(){
     <ThreeWays/>
     <Guide/>
     <section id="whats-new" className="release block">
-      <div><div className="label">What’s new</div><h2>Coming Home</h2>
+      <div><div className="label">What’s new</div><h2>Guided Development</h2>
+        <div className="date"><time dateTime="2026-12-31">December 31, 2026</time></div>
+      </div>
+      <div>
+        <h3>Bring one question from your code.</h3>
+        <p>Name a project and choose where to begin. Four six-minute meditations guide you through data modeling, system design, nonfunctional requirements and debugging.</p>
+        <p>Check off what’s clear. Floviate suggests a prompt to revisit or a next step, and saves your place in this browser.</p>
+        <a className="button primary" href={guided}>Open Guided Development</a>
+      </div>
+    </section>
+    <section className="release block">
+      <div><div className="label">Previous update</div><h2>Coming Home</h2>
       <div className="date"><span>v{current}</span><time dateTime="2026-12-29">December 29, 2026</time></div>
       </div>
       <div><h3>What would you love to hear?</h3>

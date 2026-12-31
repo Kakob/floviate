@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070912">
+<title>Short coding studies · Floviate</title>
+<meta name="description" content="Four short guided coding meditations. Move a light, grow a flower, feel a turn, or follow one line of your own code.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="coding.css">
+<script type="module" src="coding.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 5q0-2.4 2-1.4l12 7q2 1.4 0 2.8l-12 7Q6 21.4 6 19Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="prev" viewBox="0 0 24 24"><path d="M4 5v14m15-14L8 12l11 7Z"/></symbol>
+ <symbol id="forward" viewBox="0 0 24 24"><path d="M20 5v14M5 5l11 7-11 7Z"/></symbol>
+ <symbol id="voice" viewBox="0 0 24 24"><path d="M12 4 6 9H3v6h3l6 5ZM16 9q3 3 0 6m3-9q5 6 0 12"/></symbol>
+ <symbol id="quiet" viewBox="0 0 24 24"><path d="M12 4 6 9H3v6h3l6 5ZM16 10l5 5m0-5-5 5"/></symbol>
+ <symbol id="loop" viewBox="0 0 24 24"><path d="M4 5v6h6m-6 0a8 8 0 1 1 1.9 7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="ripple" viewBox="0 0 24 24"><path d="M3 12q4 0 5-5t4 5 4 5 5-5M3 18q3 0 4-3m10-6q1-3 4-3"/></symbol>
+</svg>
+<header>
+ <a class="brand" href="../"><img src="../mark.svg" width="37" height="34" alt="">Floviate</a>
+ <nav id="nav" aria-label="Meditations">
+  <a href="../">I Got It</a><a href="../mandala/"><img src="../mandala/mark.svg" width="22" height="22" alt="">Mandala</a><a href="../flight/"><img src="../flight/crest.svg" width="29" height="16" alt="">Flight</a><span aria-current="page"><img src="mark.svg" width="23" height="21" alt="">Coding</span>
+ </nav>
+ <div class="options">
+  <button id="motion" aria-label="Pause ambient motion" title="Pause ambient motion"><svg><use href="#ripple"/></svg></button>
+  <button id="speak" aria-pressed="true"><svg><use href="#voice"/></svg><span>Voice on</span></button>
+ </div>
+</header>
+<main>
+ <section id="library" aria-labelledby="title">
+  <div class="welcome">
+   <div id="bloomArt" aria-hidden="true"></div>
+   <h1 id="title">Short coding studies</h1>
+   <p>Stay with the moment a line of code comes alive.</p>
+  </div>
+  <div class="shelf">
+   <a href="./" class="secondary" style="border-radius:30px;margin-bottom:20px">Guide my own work</a><h2>Choose a meditation</h2>
+   <div id="list"></div>
+   <p class="note">Play here with a fingertip. No setup needed.</p>
+  </div>
+ </section>
+ <section id="practice" hidden aria-labelledby="name">
+  <div class="top">
+   <button id="leave"><svg><use href="#close"/></svg>All practices</button>
+   <h1 id="name" tabindex="-1"></h1>
+  </div>
+  <div class="workspace">
+   <div class="experiment">
+    <div id="scene"></div>
+    <div id="tools"></div>
+   </div>
+   <div class="guidance">
+    <p id="cue" aria-live="polite"></p>
+    <div id="transport">
+     <div class="time">
+      <span id="elapsed">0:00</span>
+      <input id="seek" aria-label="Meditation position" type="range" min="0" max="120" value="0" step="1">
+      <span>2:00</span>
+     </div>
+     <div class="buttons">
+      <button aria-label="Previous prompt" id="back"><svg><use href="#prev"/></svg></button>
+      <button aria-label="Pause" id="toggle"><svg><use href="#pause"/></svg></button>
+      <button aria-label="Next prompt" id="next"><svg><use href="#forward"/></svg></button>
+     </div>
+    </div>
+    <div id="after" hidden><button id="again" class="primary"><svg><use href="#loop"/></svg>Listen again</button><button id="other">All practices</button></div>
+    <div id="notice" role="status"></div>
+   </div>
+  </div>
+ </section>
+ <audio id="guide" preload="none" playsinline></audio>
+ <noscript>Enable JavaScript to open the meditations.</noscript>
+</main>
+</body>
+</html>

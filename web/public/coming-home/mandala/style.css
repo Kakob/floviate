@@ -191,3 +191,9 @@ body.active #spectrum{display:none}
 #recovery button{border-radius:24px;padding:0 14px;background:#31304e;font-size:.94rem}
 #recovery #retry{background:var(--soft);color:#19142d;font-weight:700}
 .audioLink{color:#d6ccfb;font-size:.94rem;text-decoration:underline;text-underline-offset:4px}
+
+@media(min-width:791px) and (max-width:1120px){
+  nav a,nav span{padding-inline:12px}
+  nav img{display:none}
+  .tools button span{display:none}
+}

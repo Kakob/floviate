@@ -1,5 +1,6 @@
 // Run from a clean repo for CI or the staged production checkout for CD.
 import assert from 'node:assert/strict'
+import './check-coding.mjs'
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve, relative, sep } from 'node:path'
@@ -14,6 +15,8 @@ const required = [
   'index.html', 'performance.js', 'player.js', 'conversation.js',
   'flight/index.html', 'flight/hand-worker.js', 'flight/guided-flight.js',
   'mandala/index.html', 'mandala/studio.js',
+  'coding/index.html', 'coding/studies.html', 'coding/author.mjs', 'coding/weave.mjs', 'coding/session.mjs',
+  'coding/art.js', 'coding/experiments.js', 'coding/practices.mjs',
 ]
 const read = p => readFileSync(join(root, p), 'utf8')
 const files = new Set()
@@ -60,4 +63,4 @@ const landing = resolve(process.env.FLOVIATE_LANDING_ROOT || join(repo, 'landing
     assert(lstatSync(file).isFile() && lstatSync(file).size > 0, 'Missing ' + asset)
   }
 }
-console.log('Checked three player entry points and ' + files.size + ' files. Verified ' + verified + '/' + count + ' hosted clips locally' + (complete ? '.' : ' (full audio is required before deployment).'))
+console.log('Checked four player entry points and ' + files.size + ' files. Verified ' + verified + '/' + count + ' hosted clips locally' + (complete ? '.' : ' (full audio is required before deployment).'))
