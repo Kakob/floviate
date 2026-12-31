@@ -19,6 +19,8 @@ let quietMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
 let rows=[], notes=[], brief, authored=false, mode='', wasPlaying=false
 let current=0, position=0, origin=0, timer=null, request=null
 let localVoices=[], readAloud=true, previewing=false, pausedVoice=false
+const narration=$('narration')
+let premiumOn=true, track=null, stall
 let log=[], editing=null
 function motion(){
   document.body.classList.toggle('still',quietMotion)
@@ -41,6 +43,8 @@ function show(id){
   $('change').hidden=$('fresh').hidden=preset
   text('clear',preset?'All meditations':'Clear session')
   for(const section of ['setup','review','player','complete'])$(section).hidden=section!==id
+  if(id==='setup'||id==='complete')releaseTrack()
+  controls()
   for(const title of document.querySelectorAll('.subject'))title.textContent=brief?.task||''
   $('nav').hidden=id!=='setup'
   const holder=({setup:art,player:$('liveArt'),complete:$('restArt')})[id]
@@ -70,6 +74,7 @@ function valid(){
 function composer(open){
   $('brief').hidden=!open
   $('guides').hidden=open
+  controls()
 }
 set('custom',()=>{composer(true);$('task').focus()})
 set('all',()=>{composer(false);$('custom').focus()})
@@ -88,7 +93,7 @@ for(const item of engineering){
     $('minutes').value=6
     $('pace').value=60
     settings()
-    build({...config(),preset:true},item.cues.map(([title,text])=>({title,text})))
+    build({...config(),preset:item},item.cues.map(([title,text])=>({title,text})))
     start()
   }
   $('list').append(button)
@@ -170,7 +175,11 @@ function renderRows(){
     words.value=cue.text
     words.rows=3
     words.maxLength=260
-    words.oninput=()=>{cue.text=words.value;words.setCustomValidity('')}
+    words.oninput=()=>{
+      cue.text=words.value
+      words.setCustomValidity('')
+      if(brief.preset){cancelSpeech();controls()}
+    }
     const length=el('input','')
     length.type='number'
     length.min=35
@@ -196,7 +205,7 @@ function renderRows(){
     }
     const remove=el('button','Remove')
     remove.disabled=rows.length===1
-    remove.onclick=()=>{rows.splice(i,1);renderRows()}
+    remove.onclick=()=>{cancelSpeech();rows.splice(i,1);renderRows()}
     head.append(el('time',''),title)
     if(!authored)head.append(reviseOne)
     foot.append(label,remove)
@@ -204,6 +213,7 @@ function renderRows(){
     target.append(row)
   }
   summary()
+  controls()
 }
 set('insert',()=>{
   if(rows.length>=24)return
@@ -212,26 +222,122 @@ set('insert',()=>{
   $('timeline').lastElementChild.querySelector('textarea').focus()
 })
 
-// The existing Floviate speech helper restricts playback to installed voices.
-// A missing voice leaves the clock and full text available.
+// The library has its own mute setting, independent of device speech in the composer.
+const premiumMode=()=>tab()==='setup'?!$('guides').hidden:Boolean(brief?.preset)
+const recordedIndex=row=>brief.preset.cues.findIndex(([,line])=>line===row.text)
 function controls(){
-  const voice=localVoices.length&&readAloud
+  const premium=premiumMode()
+  const voice=premium?premiumOn:Boolean(localVoices.length&&readAloud)
+  const label=premium?(voice?'Premium on':'Premium off'):(voice?'Voice on':'Text only')
   $('speak').setAttribute('aria-pressed',Boolean(voice))
+  $('speak').setAttribute('aria-label',label+(voice?', mute narration':', enable narration'))
   icon('speak',voice?'voice':'quiet')
-  $('speak').querySelector('span').textContent=voice?'Voice on':'Text only'
-  $('preview').disabled=!voice
+  $('speak').querySelector('span').textContent=label
+  $('voiceList').parentElement.hidden=premium
+  $('preview').disabled=!voice||(premium&&tab()==='review'&&!rows.some(r=>recordedIndex(r)>=0))
   $('voiceList').disabled=!localVoices.length
-  $('speak').disabled=!localVoices.length
+  $('speak').disabled=!premium&&!localVoices.length
+  if(premium){
+    text('voiceNote',voice?'Premium recordings play for the original words. Added or rewritten prompts appear as text.':'Premium narration is off. Prompts will appear on screen.')
+    return
+  }
   text('voiceNote',!localVoices.length?'No local voice is available. The meditation will run with timed text.':
     voice?'Uses your device voice. Keep this page open while you work.':'Voice is off. Prompts will appear on screen.')
 }
 function cancelSpeech(){
+  stopTrack()
   DeviceSpeech.cancel()
   previewing=false
   text('preview','Listen')
 }
+function stopTrack(){
+  if(!track)return
+  track=null
+  clearTimeout(stall)
+  narration.onloadedmetadata=narration.onplaying=narration.onwaiting=null
+  narration.ontimeupdate=narration.onended=narration.onpause=narration.onerror=null
+  narration.pause()
+}
+function releaseTrack(){
+  stopTrack()
+  if(narration.hasAttribute('src')){
+    narration.removeAttribute('src')
+    narration.load()
+  }
+}
+// The original six minutes play as one uninterrupted stream. For edited timelines
+// use the matching minute's first 20 s, then let the session clock run the gap.
+function playTrack(preview=false){
+  const index=preview?rows.findIndex(r=>recordedIndex(r)>=0):current
+  if(index<0)return
+  const minute=recordedIndex(rows[index])
+  if(minute<0)return
+  const full=!preview&&rows.length===brief.preset.cues.length&&
+    rows.every((row,i)=>row.seconds===60&&recordedIndex(row)===i)
+  const start=preview?0:total(rows.slice(0,index))
+  const offset=preview?0:position-start
+  if(!full&&offset>=20)return
+  const source='narration/'+brief.preset.id+'.mp3'
+  if(narration.error||narration.getAttribute('src')!==source)narration.src=source
+  narration.muted=false
+  const run=track={full,shift:start-minute*60,ready:false}
+  function failed(){
+    if(track!==run)return
+    if(preview){cancelSpeech();text('voiceNote','Couldn’t play this recording. Tap Listen to retry.')}
+    else{
+      pause()
+      display()
+      text('voiceError','Premium audio couldn’t play. Tap Resume to retry, or mute narration to continue with text.')
+    }
+  }
+  function waiting(){
+    clearTimeout(stall)
+    stall=setTimeout(failed,12000)
+    text(preview?'voiceNote':'voiceError','Loading premium audio…')
+  }
+  function seek(){
+    if(track!==run)return
+    const target=minute*60+offset
+    try{if(Math.abs(narration.currentTime-target)>.04)narration.currentTime=target}
+    catch{failed()}
+  }
+  narration.onerror=failed
+  narration.onwaiting=waiting
+  narration.onplaying=()=>{
+    clearTimeout(stall)
+    run.ready=true
+    if(preview)controls()
+    else text('voiceError','')
+  }
+  narration.onpause=()=>{
+    if(!narration.paused||narration.ended)return
+    if(preview)cancelSpeech()
+    else{pause();display()}
+  }
+  narration.onended=()=>{
+    if(!narration.ended)return
+    if(full)finish()
+    else cancelSpeech()
+  }
+  if(!full)narration.ontimeupdate=()=>{
+    if(run.ready&&!narration.seeking&&narration.currentTime>=minute*60+20){
+      if(!preview)origin=performance.now()-position*1000
+      cancelSpeech()
+    }
+  }
+  waiting()
+  if(narration.readyState)seek()
+  else narration.onloadedmetadata=seek
+  if(track===run)narration.play().catch(failed)
+}
 function speak(line,preview=false){
   cancelSpeech()
+  if(brief.preset){
+    if(!premiumOn)return
+    if(preview){previewing=true;text('preview','Stop')}
+    playTrack(preview)
+    return
+  }
   const voice=$('voiceList').value
   if(!readAloud||!voice||!line.trim())return
   if(preview){previewing=true;text('preview','Stop')}
@@ -251,13 +357,21 @@ DeviceSpeech.subscribe(voices=>{
   for(const voice of localVoices)$('voiceList').append(new Option(voice.name+' · '+voice.lang,DeviceSpeech.key(voice)))
   if(selected){
     if(localVoices.some(v=>DeviceSpeech.key(v)===selected))$('voiceList').value=selected
-    else{cancelSpeech();readAloud=false}
+    else{if(!premiumMode())cancelSpeech();readAloud=false}
   }
   controls()
 })
 set('preview',()=>previewing?cancelSpeech():speak(rows[0].text,true))
 $('voiceList').onchange=()=>{cancelSpeech();readAloud=true;controls()}
 set('speak',()=>{
+  if(premiumMode()){
+    premiumOn=!premiumOn
+    if(previewing)cancelSpeech()
+    if(track)narration.muted=!premiumOn
+    else if(timer&&premiumOn)playTrack()
+    controls()
+    return
+  }
   cancelSpeech()
   readAloud=!readAloud
   controls()
@@ -300,12 +414,15 @@ function pause(){
   transport()
 }
 function tick(){
-  position=(performance.now()-origin)/1000
+  if(track){
+    if(!track.ready||narration.seeking)return
+    position=narration.currentTime+track.shift
+  }else position=(performance.now()-origin)/1000
   const where=locate(rows,position)
   if(where.index===rows.length){finish();return}
   if(where.index!==current){
     current=where.index
-    introduce()
+    introduce(!track?.full)
   }else display()
 }
 function play(read=true){
@@ -371,6 +488,8 @@ set('editGuide',()=>{
 set('space',()=>{
   rows[current].seconds+=180
   cancelSpeech()
+  origin=performance.now()-position*1000
+  text('voiceError','')
   display()
 })
 set('fresh',()=>{
@@ -565,7 +684,7 @@ function clearSession(){
 }
 set('clear',clearSession)
 set('leaveGuide',clearSession)
-window.addEventListener('pagehide',()=>{pause();request?.abort()})
+window.addEventListener('pagehide',()=>{pause();releaseTrack();request?.abort()})
 
 // Only process a link on page load so navigation cannot replace live work.
 if(location.hash.startsWith('#guide=')){

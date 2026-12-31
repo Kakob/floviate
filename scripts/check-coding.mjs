@@ -122,9 +122,10 @@ for (const item of engineering) {
   const cues = item.cues.map(([title,text])=>({title,text}))
   assert.deepEqual(parseScript(toScript(cues)),cues)
   assert.equal(cues.length,6)
+  checkGuide('narration/'+item.id,360)
   assert.equal(total(distribute(cues,360)),360)
 }
-console.log('Verified all four six-minute engineering meditations.')
+console.log('Verified all four six-minute engineering meditations and premium recordings.')
 const options = {
   task:'Design a persistent codebase model that tracks renamed classes across commits without an LLM',
   style:'mixed', count:8, seed:102

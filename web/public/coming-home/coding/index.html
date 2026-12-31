@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="coding.css">
 <link rel="stylesheet" href="work.css">
 <script src="../device-speech.js"></script>
-<script type="module" src="work.js"></script>
+<script type="module" src="work.js?v=premium1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -31,7 +31,7 @@
  </nav>
  <div class="options">
   <button id="motion" aria-label="Pause ambient motion" title="Pause ambient motion"><svg><use href="#ripple"/></svg></button>
-  <button id="speak" aria-pressed="true"><svg><use href="#voice"/></svg><span>Voice on</span></button>
+  <button id="speak" aria-pressed="true"><svg><use href="#voice"/></svg><span>Premium on</span></button>
  </div>
 </header>
 <main id="studio">
@@ -172,6 +172,7 @@
   <div class="flex between"><button class="text" id="copyScript">Copy script</button><button class="primary" id="apply">Use script</button></div>
   <p class="minor" role="status" id="authorStatus"></p>
  </dialog>
+ <audio id="narration" preload="none" playsinline></audio>
  <noscript>Enable JavaScript to compose and play a meditation.</noscript>
 </main>
 </body>
