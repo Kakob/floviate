@@ -1,7 +1,7 @@
 // The light field is drawn directly from the active cue. Each thread has its own
 // phase, so the outer edge can move without stretching a raster image.
-function lightField(canvas) {
-  const monitor=globalThis.FloviatePerf
+function lightField(canvas, movie=false) {
+  const monitor=movie?{detail:2,rate:24,frame(){}}:globalThis.FloviatePerf
   const ctx = canvas.getContext('2d', { alpha: false }),
     back = document.createElement('canvas'),
     bg = back.getContext('2d')
@@ -46,19 +46,19 @@ function lightField(canvas) {
     c.restore()
   }
   function resize() {
-    const rect = canvas.getBoundingClientRect()
+    const rect = movie?{width:400,height:1280/1.8}:canvas.getBoundingClientRect()
     w = rect.width
     h = rect.height
-    dpr = min(monitor?.dpr||2, window.devicePixelRatio || 1)
+    dpr = movie?1.8:min(monitor?.dpr||2, window.devicePixelRatio || 1)
     if (w < 1 || h < 1) return
     for (const a of [canvas, back]) {
       a.width = Math.round(w * dpr)
       a.height = Math.round(h * dpr)
     }
     cx = w / 2
-    cy = (h * parseFloat(getComputedStyle(canvas).getPropertyValue('--orb-y'))) / 100
+    cy = movie?h*.417:(h * parseFloat(getComputedStyle(canvas).getPropertyValue('--orb-y'))) / 100
     radius = min(w * .316, h * .319, 210)
-    canvas.parentElement.style.setProperty('--r', radius + 'px')
+    if(!movie)canvas.parentElement.style.setProperty('--r', radius + 'px')
     bg.scale(dpr, dpr)
     bg.fillStyle = '#070812'
     bg.fillRect(0, 0, w, h)
@@ -85,22 +85,22 @@ function lightField(canvas) {
     costCount=frameTotal=0
     resize()
   }
-  monitor?.onChange(tune)
-  new ResizeObserver(resize).observe(canvas)
+  if(!movie){monitor?.onChange(tune);new ResizeObserver(resize).observe(canvas)}
   tune()
   function draw(t, cue, progress, playing, reduced) {
     if(monitor?.open)return
     reduced=reduced||monitor?.still
     if(reduced)monitor?.suspend()
     if (reduced && !force && previousKind === cue.kind && energy === cue.intensity / 100) return
-    if (!force && t - last < (playing && monitor?.rate!==20 ? 31 : 48)) return
+    if (!movie && !force && t - last < (playing && monitor?.rate!==20 ? 31 : 48)) return
     if (document.hidden || w < 1 || h < 1) return
     if(!reduced)monitor?.frame(t)
     const t0 = performance.now()
     let delta = min(0.105, (t - last) * 0.001)
     last = t
     const detail=monitor?.detail||0, lean=detail>=2, minimal=detail>=3
-    if (!reduced) clock += delta
+    if(movie){clock=t*.001;delta=1/24;force=true}
+    else if (!reduced) clock += delta
     const time = clock,
       k = cue.kind
     if (k !== previousKind) {

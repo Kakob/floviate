@@ -1,5 +1,28 @@
 // Full takes have their own player and storage. The composer's personal note
 // and per-piece recordings are never added to this track.
+// Capture the rendered WAV and optional bundled reply. The script, matching
+// prompt, saved record ID and original microphone take stay out of the replay.
+function narrationReplay(mix,position){
+  const {blob,feel,place,ambience,duration,recordedSeconds,replyAt,replyEnd,response}=mix
+  const {name,color}=feelings[feel]
+  const cues=[]
+  const add=(start,end,label,text,light)=>{
+    if(end>start)cues.push({start,end,label,text,light,color})
+  }
+  const last=Math.min(recordedSeconds,duration)
+  add(0,last,'Narration','','breath')
+  const reply=response&&Number.isFinite(replyAt)&&Number.isFinite(replyEnd)
+  add(last,reply?replyAt:duration,'','','still')
+  if(reply){
+    add(replyAt,Math.min(replyEnd,duration),'Companion',phrases[response.key]||'','dialogue')
+    add(replyEnd,duration,'','','still')
+  }
+  return {kind:'voice',title:'In my own voice · '+name,duration,position,cues,
+    visual:{feel,place:ambience?place:'none'},requiresCaptions:false,
+    privateItems:['your recorded voice'],info:'Includes the finished audio mix. Your script and matching prompt stay private.',
+    audio:async()=>blob}
+}
+
 let openNarration
 document.addEventListener('DOMContentLoaded',()=>{
   const dlg=$('narrate'), player=$('takePlayback'), status=$('takeStatus')
@@ -16,7 +39,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('leaveCheck').hidden=true
     $('narrateTitle').textContent=section===setup?'In your own voice':section===live?'Recording':'Your meditation'
   }
+  const shareVoice=$('shareVoice')
+  if(shareVoice)shareVoice.onclick=()=>{
+    if(!result?.blob||pendingLeave)return
+    if(!window.FloviateShare)return report('Reload Floviate after saving your take to enable sharing.')
+    player.pause()
+    window.FloviateShare.open(narrationReplay(result,player.ended?0:player.currentTime))
+  }
   function clearPlayer(){
+    if(shareVoice)shareVoice.hidden=true
     player.pause()
     player.removeAttribute('src')
     player.load()
@@ -230,6 +261,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   function present(mix,fromLibrary=false){
     clearPlayer()
     result=mix
+    if(shareVoice)shareVoice.hidden=!mix.blob
     saved=fromLibrary
     if(fromLibrary)stage(review)
     $('leaveCheck').hidden=true

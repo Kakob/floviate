@@ -125,7 +125,7 @@ function chapters(){
 }
 function animate(now){
   // Reserve CPU for the microphone and the local mix under the dialog.
-  if(($('narrate')?.open||$('conversation')?.open)){requestAnimationFrame(animate);return}
+  if((window.FloviateShare?.active||$('narrate')?.open||$('conversation')?.open)){requestAnimationFrame(animate);return}
   if(!dragging&&!audio.paused&&Math.abs(audio.currentTime-progress)>.035)update(audio.currentTime)
   const t=position(), x=pieceAt(plan.parts,t)
   const style=types[x.kind], active=playingView?x.id:'home'
@@ -179,6 +179,7 @@ function setAudio(preview){
 }
 function busy(value){
   ready=!value
+  if(window.document)for(const b of document.querySelectorAll('[data-share-home]'))b.disabled=value
   $('back').disabled=value
   $('hearMessage').disabled=value
   play.classList.toggle('busy',value)
@@ -289,6 +290,7 @@ function watchStream(){
   },12000)
 }
 async function start(){
+  if(window.FloviateShare?.active)return
   if(!ready)return
   if(fault){await install(prefs);if(fault)return}
   if(complete||audio.ended||progress>=duration()){audio.currentTime=0;update(0);complete=false}

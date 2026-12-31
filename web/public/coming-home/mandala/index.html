@@ -9,14 +9,18 @@
 <script src="../performance.js?v=29" data-practice="mandala" defer></script>
 <link rel="icon" href="mark.svg">
 <link rel="preload" as="font" type="font/woff" href="../fonts/Lora_400Regular.woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=playback-3">
+<link rel="stylesheet" href="style.css?v=share1">
 <script src="../device-speech.js" defer></script>
 <script src="journeys.js" defer></script>
 <script src="points.js?v=playback-3" defer></script>
-<script src="mandala.js?v=29" defer></script>
-<script src="studio.js?v=playback-3" defer></script>
-<script src="practice.js?v=29" defer></script>
+<script src="mandala.js?v=share1" defer></script>
+<script src="studio.js?v=share1" defer></script>
+<script src="practice.js?v=share1" defer></script>
 <link rel="stylesheet" href="../performance.css?v=29">
+<link rel="stylesheet" href="../share.css">
+<script src="../share.js" defer></script>
+<script src="share-art.js" defer></script>
+<script src="share-practice.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -74,6 +78,7 @@
       <button data-time="300" aria-pressed="false">5 min</button>
     </div>
     <button id="begin" class="primary"><svg><use href="#play"/></svg><span>Begin meditation</span></button>
+    <button class="bare mandala-share" aria-haspopup="dialog" id="shareSetup">Replay &amp; share</button>
     <button id="audioSummary" class="bare"><svg><use href="#sound"/></svg><span>Sound options</span></button>
    </div>
   </div>
@@ -96,11 +101,12 @@
     <button class="round" id="toggle" aria-label="Pause meditation"><svg><use href="#pause"/></svg></button>
     <button class="round" id="nextStep" aria-label="Next step"><svg><use href="#next"/></svg></button>
    </div>
-   <div class="bottom"><button class="bare" id="exit">End session</button><button id="mute" class="bare"><svg><use href="#sound"/></svg><span>Mute</span></button></div>
+   <div class="bottom"><button class="bare" id="exit">End session</button><button id="shareLive" class="bare" aria-haspopup="dialog">Share</button><button id="mute" class="bare"><svg><use href="#sound"/></svg><span>Mute</span></button></div>
   </div>
   <div id="finished" hidden>
    <div class="overline" id="doneLabel"></div><h2 id="doneTitle">Take a moment</h2><p id="reflect"></p>
    <button id="again" class="primary"><svg><use href="#play"/></svg>Practice again</button>
+   <button id="shareFinished" class="bare mandala-share" aria-haspopup="dialog">Replay &amp; share</button>
    <button id="return" class="bare">Choose another practice</button>
    <a class="flight" href="../flight/"><img src="../flight/crest.svg" width="36" alt="">Continue to Flight</a>
   </div>
@@ -122,7 +128,7 @@
  <label for="voice">Spoken guidance</label><select id="voice"><option value="">Text only</option></select>
  <p id="voiceHelp" class="note"></p>
  <label for="ambience">Background</label><select id="ambience"><option value="">Quiet</option><option value="lake">Lake</option><option value="rain">Rain</option><option value="snow">Snow</option></select>
- <p class="note">Your focus stays on this page. A device voice reads it aloud. Recorded guidance leaves it on screen for you to hold in mind.</p>
+ <p class="note">Your focus stays on this device unless you include it in an export. Device voices can read it aloud here. In replays it appears as text.</p>
  <a class="audioLink" id="listenDirect" target="_blank" rel="noopener">Open the Lake recording</a>
  <label class="setting"><input type="checkbox" id="labels"> Show layer names on the mandala</label>
  <label class="setting"><input type="checkbox" id="freeze"> Keep the image still</label>
