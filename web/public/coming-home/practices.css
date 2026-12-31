@@ -14,14 +14,19 @@
 #learnWings .guideIcon{background:linear-gradient(110deg,#144061,#2a384f)}
 #learnMandala{text-decoration:none}
 #learnMandala .guideIcon{background:#232842}
-@media(max-width:1230px){
+#learnCoding{text-decoration:none}
+#learnCoding .guideIcon{background:#153136}
+@media(max-width:1500px){
   .simple:not(.inSession) #practices{top:calc(100% + 13px);font-size:.925rem}
   .simple:not(.inSession) #sky{margin-top:calc(112px + max(18px,env(safe-area-inset-top)));height:clamp(126px,calc(100svh - 655px),390px);min-height:124px}
 }
-@media(max-width:480px){
-  #practices a,#practices span{padding:0 13px;gap:6px}
+@media(max-width:540px){
+  #practices a,#practices span{padding:0 11px;gap:5px}
+}
+@media(max-width:440px){
+  #practices img{display:none}
+  #practices a,#practices span{padding:0 clamp(8px,3.2vw,14px)}
 }
 @media(max-width:350px){
-  #practices a,#practices span{padding:0 9px;gap:4px}
-  #practices img{width:20px}
+  #practices a,#practices span{padding:0 8px}
 }
