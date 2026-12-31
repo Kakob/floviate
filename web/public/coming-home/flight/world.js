@@ -1,7 +1,7 @@
 import {drawFlyer} from './wings.js'
 import {clamp,gates,ease} from './flight.js'
 const {cos,sin,PI,abs,min,max}=Math, tau=2*PI, reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-const pics=['aeria','arch','ruin','tower','falls'].map(n=>{const im=new Image();im.src=n+'.webp';return im})
+const pics=['aeria','arch','ruin','tower','falls'].map(n=>{const im=new Image();im.src=new URL(n+'.webp',import.meta.url).href;return im})
 const frac=x=>x-Math.floor(x),hash=n=>frac(sin(n*213.72+100)*3528.345)
 function sprite(color){
  const s=document.createElement('canvas');s.width=s.height=96
@@ -11,6 +11,7 @@ function sprite(color){
 }
 const glow=sprite('#ffce60'),ice=sprite('#b5f8ff')
 export class World{
+ static ready(){return Promise.all(pics.map(im=>im.decode()))}
  constructor(canvas){
   this.c=canvas.getContext('2d',{alpha:false});this.canvas=canvas
   this.detail=0;this.glimmer=[];this.track=0;this.clock=0;this.splash=0

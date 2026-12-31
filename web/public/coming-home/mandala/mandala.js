@@ -5,7 +5,7 @@ const fieldCoords = [
   [87,388],[300,62],[300,731]
 ]
 
-function createField(canvas){
+function createField(canvas,offline=false){
  const monitor=globalThis.FloviatePerf
  const screen=canvas.getContext('2d'), tau=2*Math.PI
  let ctx=screen
@@ -239,7 +239,7 @@ function createField(canvas){
  function loop(t){
    frame=0
    if(document.hidden||state.still)return
-   if(monitor?.open){last=t;frame=requestAnimationFrame(loop);return}
+   if(monitor?.open||window.FloviateShare?.active){last=t;frame=requestAnimationFrame(loop);return}
    if(t-last>=(monitor?.rate===20?49:40)){
      time+=Math.min(.1,(t-last)*.001)*(1-state.dim*.93)
      last=t;draw()
@@ -263,6 +263,16 @@ function createField(canvas){
    canvas.height=Math.max(1,Math.round(canvas.clientHeight*dpr))
    base.width=canvas.width;base.height=canvas.height;cachedView=''
    refresh()
+ }
+ // A replay is driven by the export timestamp. Never start an animation
+ // timer or attach page listeners for offscreen canvases.
+ if(offline){
+   base.width=canvas.width;base.height=canvas.height
+   return (changes,t)=>{
+     state={...state,...changes}
+     time=t
+     draw()
+   }
  }
  document.addEventListener('visibilitychange',()=>refresh())
  monitor?.onChange(resize)

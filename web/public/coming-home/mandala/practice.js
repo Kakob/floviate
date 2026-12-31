@@ -228,17 +228,20 @@ function studioFile(ambience){
 function prepareRecording(){
   studio.prepare?.(recorded()?studioFile(byId('ambience').value):null)
 }
+function studioCues(steps,duration){
+  const names=point?['p'+point+'-intro','p'+point+'-'+goal.id,'close']:
+    steps.map((_,i)=>'j-'+goal.id+'-'+(i+1))
+  return names.map((name,i)=>({
+    src:'voice/'+name+'.mp3',at:point&&i===2?46.5:i*duration/names.length+.5
+  }))
+}
 function startRecording(){
   ambient.pause()
   DeviceSpeech.cancel()
   const id=++attempt
   const ambience=byId('ambience').value
   const track=studioFile(ambience)
-  const names=point?['p'+point+'-intro','p'+point+'-'+goal.id,'close']:
-    session.map((_,i)=>'j-'+goal.id+'-'+(i+1))
-  const cues=names.map((name,i)=>({
-    src:'voice/'+name+'.mp3',at:point&&i===2?46.5:i*length/1000/names.length+.5
-  }))
+  const cues=studioCues(session,length/1000)
   clearTimeout(loadingNotice)
   loadingNotice=setTimeout(()=>{if(id===attempt)message('Loading studio voice…',true)},650)
   const requestedAt=performance.now()
@@ -316,11 +319,7 @@ function progress(){
     b.style.setProperty('--played',Math.min(100,Math.max(0,(fraction-i)*100))+'%')
   }
 }
-function showStep(i){
-  index=i
-  const step=session[i],n=step.point
-  const trail=session.slice(0,i+1).map(s=>s.point)
-  const dim=goal.id==='rest'?i/(session.length-1):0
+function stepView(i,n){
   let v=preferredView
   if(!point){
     if(goal.id==='alignment')v=['shields','currents','shields','mandala','mandala','mandala'][i]
@@ -328,6 +327,14 @@ function showStep(i){
     else if([1,2,12,14].includes(n))v='shields'
     else if(n===8)v='mandala'
   }
+  return v
+}
+function showStep(i){
+  index=i
+  const step=session[i],n=step.point
+  const trail=session.slice(0,i+1).map(s=>s.point)
+  const dim=goal.id==='rest'?i/(session.length-1):0
+  const v=stepView(i,n)
   setView(v);focusOn(n,trail,dim)
   byId('now').textContent=goal.goal+' · '+points[n-1].name
   byId('stepName').textContent=step.name;byId('words').textContent=step.text

@@ -296,5 +296,46 @@ function createMandalaMixer(){
       onReady?.()
     }catch{fail()}
   }
-  return {play,stop,mute,time}
+  // Only called on a fresh mixer. Live playback keeps its own context,
+  // sources and clock. Reuse its exact timing and ducking curve.
+  async function renderOffline({cues,seconds,ambience,signal}){
+    const rate=24000,frames=Math.round(seconds*rate)
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext
+    context=new Offline(1,frames,rate)
+    async function read(url){
+      const response=await fetch(url,{signal})
+      if(!response.ok)throw Error('Missing sound')
+      const decoded=await context.decodeAudioData(await response.arrayBuffer())
+      if(signal.aborted)throw Error('Cancelled')
+      return decoded
+    }
+    const run={offset:0,start:0,seconds,sources:[],bus:context.destination}
+    const [voice,bed]=await Promise.all([
+      Promise.all(cues.map(async c=>({...c,buffer:await read(c.src)}))),
+      ambience?read('../sounds/'+ambience+'.mp3'):null
+    ])
+    for(const c of voice)schedule(run,c.buffer,c.at,run.bus)
+    if(bed&&voice.length)background(run,bed,ambience,voice)
+    else if(bed){
+      const gain=context.createGain()
+      gain.gain.value=.21
+      gain.connect(run.bus)
+      schedule(run,bed,0,gain,true)
+    }
+    const mix=await context.startRendering()
+    if(signal.aborted)throw Error('Cancelled')
+    const samples=mix.getChannelData(0)
+    const data=new DataView(new ArrayBuffer(44+frames*2))
+    function tag(pos,s){for(let i=0;i<s.length;i++)data.setUint8(pos+i,s.charCodeAt(i))}
+    const word=(pos,n)=>data.setUint16(pos,n,true)
+    const int=(pos,n)=>data.setUint32(pos,n,true)
+    tag(0,'RIFF');int(4,frames*2+36);tag(8,'WAVEfmt ');int(16,16)
+    word(20,1);word(22,1);int(24,rate);int(28,rate*2)
+    word(32,2);word(34,16);tag(36,'data');int(40,frames*2)
+    for(let i=0;i<frames;i++){
+      data.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,samples[i]))*32767),true)
+    }
+    return new Blob([data.buffer],{type:'audio/wav'})
+  }
+  return {play,stop,mute,time,renderOffline}
 }

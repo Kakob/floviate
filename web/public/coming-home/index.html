@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="narrate.css">
-<script src="light.js?v=29" defer></script>
+<script src="light.js?v=replay1" defer></script>
 <script src="moments.js" defer></script>
 <script src="note.js" defer></script>
 <script src="visits.js?v=29" defer></script>
@@ -32,24 +32,27 @@
 <script src="sequence.js" defer></script>
 <script src="intro-audio.js?v=29" defer></script>
 <script src="durations.js?v=29" defer></script>
-<script src="player.js?v=29" defer></script>
+<script src="player.js?v=replay1" defer></script>
 <script src="now.js" defer></script>
 <script src="blend.js" defer></script>
 <script src="compose.js" defer></script>
 <script src="manage.js" defer></script>
 <script src="voice-track.js" defer></script>
 <script src="companion.js" defer></script>
-<script src="narrate.js" defer></script>
+<script src="narrate.js?v=replay1" defer></script>
 <link rel="stylesheet" href="conversation.css">
 <link rel="stylesheet" href="practices.css?v=mandala">
 <script src="conversation-library.js" defer></script>
 <script src="conversation-audio.js" defer></script>
 <script src="device-speech.js" defer></script>
 <script src="speech-timeline.js" defer></script>
-<script src="conversation.js" defer></script>
+<script src="conversation.js?v=replay1" defer></script>
 <script src="welcome.js" defer></script>
 <script src="builder.js?v=29" defer></script>
 <link rel="stylesheet" href="performance.css?v=29">
+<link rel="stylesheet" href="share.css">
+<script src="share.js" defer></script>
+<script src="share-home.js" defer></script>
 </head>
 <body class="simple">
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
@@ -130,7 +133,8 @@
           <a href="https://floviate.com/?v=0.5.0#feedback">How did it feel? Give feedback</a>
         </div>
         <button class="conversationLaunch" id="conversationEntry" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#talk"/></svg>Build a conversation</button>
-        <button id="customize"><svg aria-hidden="true"><use href="#sliders"/></svg>Customize this session</button>
+        <div class="sh-pair"><button id="customize"><svg aria-hidden="true"><use href="#sliders"/></svg>Customize</button>
+        <button data-share-home aria-haspopup="dialog">Replay &amp; share</button></div>
         <button id="resumeMix" hidden>Open my last mix</button>
       </div>
       <div id="visit">
@@ -141,6 +145,7 @@
         <button id="preview" title="Preview this arrangement"><svg><use href="#playicon"/></svg>Preview</button>
         <button id="keep" class="icon" aria-label="Save to favorites" title="Save to favorites" aria-pressed="false"><svg><use href="#heart"/></svg></button>
       </div>
+      <button data-share-home class="pill sh-mix" aria-haspopup="dialog">Replay &amp; share</button>
       <div class="variations">
         <button id="little"><svg><use href="#mix"/></svg>A little different</button>
         <span></span>
@@ -152,6 +157,7 @@
       <div id="captionWrap"><p id="caption"></p></div>
       <div id="listenActions">
         <button id="back"><svg><use href="#closeX"/></svg><span>Back</span></button>
+        <button data-share-home aria-haspopup="dialog">Share</button>
         <button id="savedPlaying"><svg><use href="#heart"/></svg><span>Save</span></button>
       </div>
       <div id="chapters" hidden></div>
@@ -182,6 +188,7 @@
   <button class="pill" id="toIntro">Back to simple sessions</button>
   <nav class="playerLinks" aria-label="Help and updates">
     <button type="button" data-performance aria-haspopup="dialog" hidden>Performance</button>
+    <button id="openReplayFile" aria-haspopup="dialog">Open a replay</button>
     <button id="openGuide" aria-haspopup="dialog">Quick guide</button>
     <a href="https://floviate.com/#whats-new">v0.5.0 · What’s new</a>
     <a href="https://floviate.com/?v=0.5.0#feedback">Feedback</a>
@@ -375,6 +382,7 @@
     </div>
     <div class="conFoot">
       <div class="conSmall" id="conSavedMsg" role="status"></div>
+      <div class="conActions"><button id="shareConversation" class="pill" aria-haspopup="dialog" hidden>Replay &amp; share</button></div>
       <div class="conActions"><button id="conStore" class="primaryAction">Save conversation</button><a id="conDownload" class="pill" download hidden>Download WAV</a></div>
     </div>
   </section>
@@ -441,7 +449,7 @@
       <blockquote id="responseText"></blockquote>
       <button id="hearReply" class="pill">Hear reply</button>
     </div>
-    <div id="takeActions">
+    <div id="takeActions"><button id="shareVoice" class="linkButton" aria-haspopup="dialog" hidden>Replay &amp; share</button>
       <button id="storeTake" class="primaryAction">Save in this browser</button>
       <a id="exportTake" class="linkButton" download><svg><use href="#save"/></svg>Download audio</a>
     </div>

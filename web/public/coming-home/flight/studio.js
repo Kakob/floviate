@@ -25,7 +25,15 @@ function bindStats(){
 let mode='start',type='guided',camera=false,sound=true,p=reset(true),tracker=observe()
 let elapsed=0, prior=-1, missing=0, frozen=false, dismiss, timer=0, soundEpoch=0
 let previousTime=performance.now()
-let played=[],stopReplay
+let played=[],stopReplay,trail
+const replayButton=()=>trail?.available && window.FloviateShare?
+  button('shareFlight','Replay & share','secondary'):''
+function bindReplay(){
+  if($('shareFlight'))$('shareFlight').onclick=()=>{silence();trail.share()}
+}
+function markSection(){
+  trail?.section(p,elapsed,camera,sound,wind.currentTime)
+}
 let notesOn=true
 try{notesOn=localStorage.getItem('floviate.flight.ringNotes')!=='off'}catch{}
 function readyNotes(){
@@ -33,6 +41,7 @@ function readyNotes(){
 }
 function ringHit(index){
   played[index]=true
+  trail?.hit(index,sound&&notesOn)
   if(sound&&notesOn)playNote(index)
 }
 let steady=0, chimeArmed=true, lastChime=-Infinity
@@ -98,6 +107,7 @@ function prepareAudio(){
 }
 function syncSound(){
   silence()
+  if(mode==='flying'&&!frozen)markSection()
   if(!sound || mode!=='flying' || frozen)return
   const run=soundEpoch
   const media=guided()?guide:wind
@@ -106,6 +116,7 @@ function syncSound(){
   media.play().catch(()=>{
     if(run!==soundEpoch)return
     sound=false
+    markSection()
     soundIcon()
     notice(guided()?'Sound unavailable. Follow the captions.':'Sound unavailable here.',3)
   })
@@ -164,6 +175,7 @@ function closeSheet(){
 sheet.oncancel=e=>{e.preventDefault();dismiss?.()}
 $('closeBtn').onclick=()=>dismiss?.()
 function home(){
+  trail=null
   stop()
   p=reset(true)
   type='guided'
@@ -190,6 +202,7 @@ $('recenter').onclick=()=>resume(true)
 function begin(next,using){
   p=reset(next!=='rings')
   type=next
+  trail=window.FlightReplay?new window.FlightReplay(type,names[type],cueFor):null
   elapsed=0
   tracker=observe()
   played=Array(next==='guided'?ringTotal:next==='rings'?gates.length:0).fill(false)
@@ -246,7 +259,7 @@ function pause(message){
   panel('paused',title,
     (message?'<p>'+message+'</p>':'')+
     '<p class="status">'+summary+'</p>'+
-    button('resume','Resume','primary')+
+    button('resume','Resume','primary')+replayButton()+
     button('swap',icon(camera?'touch':'camera')+'Switch to '+(camera?'touch':'camera'),'secondary')+
     (guided()?pair(button('previous',which?'Previous cue':'Repeat cue'),button('next',which===cues.length-1?'Repeat last cue':'Next cue')):'')+
     pair(button('learn','How to fly'),button('restart','Restart'))+
@@ -266,6 +279,7 @@ function pause(message){
     }
     refresh()
   }
+  bindReplay()
   bindStats()
   $('resume').onclick=dismiss
   $('swap').onclick=()=>resume(!camera)
@@ -287,9 +301,10 @@ function finish(){
   panel('finished',guided()?'Back on the ground':'Trail complete',
     (guided()?recap:'<p>'+p.hits+' of '+gates.length+' rings · Best streak '+p.longest+'</p>')+
     (sound&&notesOn?melodyMarkup(played):'')+
-    button('free','Free flight','primary')+
+    replayButton()+button('free','Free flight','primary')+
     button('rings',guided()?'Try the 10-ring challenge':'Try the rings again','secondary')+
     button('again',guided()?'Repeat meditation':'Back to meditation')+perfButton()+floviate,home)
+  bindReplay()
   bindStats()
   if(sound&&notesOn&&played.some(Boolean))stopReplay=connectMelody(played)
   $('free').onclick=()=>begin('free',camera)
@@ -359,13 +374,14 @@ function tick(delta){
     trackingHint(false)
     syncSound()
   }
+  if(trail)trail.time+=guided()?Math.min(delta,length-elapsed):delta
   const steer=sample||{x:0,y:0,boost:false}
   if(guided()){
     // Keep captions and physical gestures in time, even on a slow device.
     elapsed+=delta
     if(sound && !guide.paused && !guide.seeking && guide.readyState>=2 &&
        Math.abs(guide.currentTime-elapsed)>.68)guide.currentTime=elapsed
-    if(elapsed>=length){elapsed=length;finish();return}
+    if(elapsed>=length){elapsed=length;trail?.capture(p);finish();return}
     if(sample)tracker.read(steer,Math.min(.1,delta))
   }
   // Keep the original Vril-ya flight response across refresh rates.
@@ -386,6 +402,7 @@ function tick(delta){
     ringHit(p.ring.index)
     world.flash(true)
   }
+  trail?.capture(p)
   if(p.done){finish();return}
   // Screen text changes much less often than the world. Keep steering and ring physics at full speed.
   if(elapsedHud>=.066||indexChanged()){
@@ -406,7 +423,7 @@ bindControls(()=>mode==='flying'&&!camera,()=>{if(mode==='flying')pause()},()=>w
 let slowFrames=0, nextDraw=0
 function frame(now){
   requestAnimationFrame(frame)
-  if(document.hidden || !world.w || monitor?.open)return
+  if(document.hidden || !world.w || monitor?.open || window.FloviateShare?.active)return
   if(mode!=='flying' && now-previousTime<(mode==='start'?49:500))return
   if(mode==='flying'&&monitor){
     // Limit drawing without accumulating drift on 60, 90 and 120 Hz displays.

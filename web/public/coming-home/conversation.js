@@ -1,5 +1,38 @@
 // The only persistent copies are editable conversations the listener saves.
 // Nothing from this dialog is written to session preferences or sent to a server.
+// Make a playback copy without including saved names, voice identifiers,
+// editor controls or the separate raw recordings of the listener.
+function conversationReplay(mix,turns,bed,position,guide){
+  const {blob,start,end,duration}=mix
+  const privateItems=new Set(['your recorded voice',...(guide?.privateItems||[])])
+  const cues=[]
+  if(guide){
+    // Placement occurs at a piece boundary. Move subsequent cues once, by
+    // the actual length inserted into the rendered guide.
+    const offset=end-start
+    for(const c of guide.cues){
+      if(c.start>=start)cues.push({...c,start:c.start+offset,end:c.end+offset})
+      else cues.push({...c,end:Math.min(c.end,start)})
+    }
+  }
+  let written=false
+  for(const c of mix.cues){
+    const reply=ConversationLibrary.get(turns[c.turn].reply)
+    const me=c.role==='me'
+    if(!me&&ConversationLibrary.isDevice(reply))written=true
+    cues.push({start:c.start,end:c.end,label:'Exchange '+(c.turn+1)+(me?' · My voice':' · Reply'),
+      text:me?'':reply.text,light:'dialogue',color:feelings[reply.feel].color})
+  }
+  if(written)privateItems.add('your written replies')
+  const visual=guide?.visual||{feel:ConversationLibrary.get(turns[0].reply).feel,place:bed}
+  return {kind:'conversation',title:guide?'I Got It · Conversation':'Conversation',duration,position,
+    cues:cues.sort((a,b)=>a.start-b.start),visual,privateItems:[...privateItems],
+    requiresCaptions:written||!!guide?.requiresCaptions,
+    info:written?'Device voices play live. Written replies appear as timed captions with your recorded audio.':
+      guide?'This includes the surrounding meditation.':'',
+    audio:async()=>blob}
+}
+
 let openConversation
 document.addEventListener('DOMContentLoaded',()=>{
   const dlg=$('conversation'), lib=ConversationLibrary, listen=$('conSample'), player=$('conPlayer')
@@ -128,7 +161,18 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(timeline)timeline.pause()
     else player.pause()
   }
+  const shareConversation=$('shareConversation')
+  if(shareConversation)shareConversation.onclick=()=>{
+    if(!mixData?.blob||pending)return
+    if(!window.FloviateShare)return message('Save your conversation and reload Floviate to enable sharing.')
+    stopSample()
+    pauseMix()
+    const at=player.ended?0:player.currentTime
+    const guide=mixData.embedded?homeReplay(prefs,placements,{full:mixData.blob},false,0):null
+    window.FloviateShare.open(conversationReplay(mixData,turns,bed.value,at,guide))
+  }
   function clearMix(){
+    if(shareConversation)shareConversation.hidden=true
     timeline?.destroy();timeline=null
     $('conControls').hidden=true
     player.pause()
@@ -518,7 +562,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     save.disabled=saving||!dirty
     save.textContent=saving?'Saving…':dirty?(id?'Save changes':'Save conversation'):'Saved here'
     $('conSavedMsg').textContent=usesSpeech()?
-      (dirty?'Save here to edit and replay.':'Saved in this browser.')+' Device voices play live, so WAV export is unavailable.':dirty?'Save an editable copy in this browser. Downloads include your voice.':'Find this conversation under Saved in this browser.'
+      (dirty?'Save here to edit and replay.':'Saved in this browser.')+' Replay & share uses timed captions for device voices. WAV export is unavailable.':dirty?'Save an editable copy in this browser. Downloads include your voice.':'Find this conversation under Saved in this browser.'
   }
   function outputName(){
     download.download='Floviate-'+(title.value.trim().replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')||'conversation')+'.wav'
@@ -600,7 +644,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         if(signal.aborted)return
         blob=file.full;start=timeline.conversationAt;duration=timeline.total
       }
-      mixData={duration,start,end:start+result.duration,cues:result.cues.map(c=>({...c,start:c.start+start,end:c.end+start}))}
+      mixData={blob,embedded,duration,start,end:start+result.duration,cues:result.cues.map(c=>({...c,start:c.start+start,end:c.end+start}))}
       url=URL.createObjectURL(blob)
       player.controls=!live
       player.src=url
@@ -618,6 +662,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         outputName()
         player.hidden=download.hidden=false
       }
+      if(shareConversation)shareConversation.hidden=false
       for(const b of cueButtons)b.disabled=false
       focusCue()
     }catch(e){
