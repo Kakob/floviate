@@ -14,8 +14,12 @@
 <link rel="stylesheet" href="practice.css?v=ring-notes-2">
 <link rel="stylesheet" href="rig.css?v=ring-notes-2">
 <link rel="stylesheet" href="../performance.css?v=29">
-<script type="module" src="../support.js"></script>
+<script type="module" src="../support.js?v=footer1"></script>
 <style>
+ /* Allow touch scrolling to the footer only on the launch screen. */
+ body:has(> #app[data-state="start"]){overflow-y:auto}
+ #app[data-state="start"] #world{touch-action:pan-y}
+ #app:not([data-state="start"]) ~ floviate-footer{display:none}
  #app:not([data-state="finished"][data-flight="guided"]) ~ #sheet floviate-support{display:none}
 </style>
 </head>
@@ -81,6 +85,7 @@
  </section>
  <p id="notice" role="status" hidden></p>
 </main>
+<floviate-footer id="footer"></floviate-footer>
 <div id="viewer" hidden><video muted playsinline autoplay id="cameraFeed"></video><canvas id="bones" width="384" height="288"></canvas></div>
 <dialog id="sheet" aria-labelledby="heading">
  <button class="square" id="closeBtn" aria-label="Close"><svg><use href="#close"/></svg></button>

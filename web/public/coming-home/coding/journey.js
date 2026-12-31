@@ -325,7 +325,7 @@ export function journey({show,play,leave,artwork}){
       button('Something surprised me · Debugging','text alternate',()=>{investigate(p);save();open()}),
       button('Save for later','text alternate',leave))
   }
-  function open({finished=false}={}){
+  function open(){
     if(!projects.length){create();return}
     const p=projects[0]
     const heading=el('div','projectHeading')
@@ -333,7 +333,6 @@ export function journey({show,play,leave,artwork}){
     const pane=el('div','pathPane')
     if(stages[p.current])practice(p,pane)
     else work(p,pane)
-    if(finished||p.current==='done')pane.append(el('floviate-support'))
     const side=map(p)
     if(p.history.length||p.work||p.release)side.append(log(p))
     side.append(el('small','storageHint',storageHint))
@@ -355,7 +354,7 @@ export function journey({show,play,leave,artwork}){
       }
       step.reflect=true
       save()
-      open({finished:ended})
+      open()
     }
   }
 }

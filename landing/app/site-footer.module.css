@@ -1,0 +1,49 @@
+.siteFooter {
+  background: #0c1125;
+  border-top: 1px solid #a9baf32e;
+  color: #c6c9df;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  width: 100%;
+  padding: 24px max(5vw, 18px, (100vw - 1160px) / 2) max(24px, env(safe-area-inset-bottom));
+  font-size: .94rem;
+  line-height: 1.45;
+}
+.siteFooter a {min-height: 44px; padding-block: 0; gap: 8px}
+.siteFooter a:hover {text-decoration: underline; text-underline-offset: 4px; color: white}
+.siteFooter .home {color: #faf8ff; font-weight: 700; font-size: 1.33rem; letter-spacing: -.045em}
+.siteFooter nav {
+  display: flex; margin: 0; flex-wrap: wrap; white-space: normal; font-size: inherit;
+  justify-content: center; gap: 0 clamp(16px, 2.6vw, 40px);
+}
+.siteFooter .donate {
+  padding: 10px 22px; border-radius: 30px; background: #d5cbff;
+  color: #171934; font-size: 1rem; line-height: 1.35; font-weight: 700;
+}
+.siteFooter .donate:hover {background: #ede8ff; color: #11162e; text-decoration: none}
+.siteFooter .donate:active {background: #b9aaff}
+@media(max-width: 860px) {
+  .siteFooter {grid-template-columns: 1fr auto; gap: 14px; padding-top: 18px}
+  .siteFooter .home {justify-self: start}
+  .siteFooter nav {grid-column: 1/-1; grid-row: 2; border-top: 1px solid #c6ccf322; padding-top: 9px}
+}
+@media(max-width: 540px) {
+  .siteFooter nav {display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0 12px}
+  .siteFooter nav a:nth-child(odd) {justify-content: flex-start}
+  .siteFooter nav a:nth-child(even) {justify-content: flex-end}
+  .siteFooter .donate {padding-inline: 18px}
+}
+
+/* Keep the home page's app, session and version shortcuts in one compact row. */
+:global(#home) > footer {
+  width: 100%; justify-content: center; gap: 0 clamp(18px, 3vw, 40px);
+  background: #0c1125; padding: 10px max(5vw, 18px);
+}
+:global(#home) > footer :global(.brand) {display: none}
+:global(#home) > footer a {min-height: 44px}
+@media(max-width: 540px) {
+  :global(#home) > footer {display: grid; grid-template-columns: auto auto; justify-content: space-between}
+  :global(#home) > footer a:nth-child(even) {justify-content: flex-start}
+  :global(#home) > footer a:nth-child(odd) {justify-content: flex-end}
+}
