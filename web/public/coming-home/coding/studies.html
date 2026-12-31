@@ -9,6 +9,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="coding.css">
 <script type="module" src="coding.js"></script>
+<script type="module" src="../support.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -69,7 +70,11 @@
       <button aria-label="Next prompt" id="next"><svg><use href="#forward"/></svg></button>
      </div>
     </div>
-    <div id="after" hidden><button id="again" class="primary"><svg><use href="#loop"/></svg>Listen again</button><button id="other">All practices</button></div>
+    <div id="after" hidden>
+     <button id="again" class="primary"><svg><use href="#loop"/></svg>Listen again</button>
+     <button id="other">All practices</button>
+     <floviate-support></floviate-support>
+    </div>
     <div id="notice" role="status"></div>
    </div>
   </div>

@@ -48,6 +48,7 @@
 <script src="speech-timeline.js" defer></script>
 <script src="conversation.js" defer></script>
 <script src="welcome.js" defer></script>
+<script type="module" src="support.js"></script>
 <script src="builder.js?v=29" defer></script>
 <link rel="stylesheet" href="performance.css?v=29">
 </head>
@@ -129,6 +130,7 @@
         <p id="introInfo" role="status" hidden></p>
         <div id="afterSession" hidden>
           <a href="https://floviate.com/?v=0.5.0#feedback">How did it feel? Give feedback</a>
+          <floviate-support></floviate-support>
         </div>
         <button class="conversationLaunch" id="conversationEntry" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#talk"/></svg>Build a conversation</button>
         <button id="customize"><svg aria-hidden="true"><use href="#sliders"/></svg>Customize this session</button>
