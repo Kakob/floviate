@@ -118,3 +118,21 @@
   #enterPath{grid-template-columns:40px 1fr}
   #pathAction{display:none}
 }
+
+/* A quiet reading option beside the path, separate from the audio buttons. */
+#guides #enterPath{margin-bottom:0}
+#studio .walkthrough{display:flex;gap:10px;justify-content:flex-start;padding:12px 4px;
+  min-height:54px;margin:2px 0 16px;font-size:1rem;line-height:1.35;color:var(--mint)}
+.walkthrough svg{flex:none}
+#studio .walkthrough small{white-space:nowrap;margin:0 0 0 auto;font-size:.88rem}
+#studio .pathExample{color:var(--mint)}
+.walkthrough:hover span,.pathExample:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:810px){
+  #studio .walkthrough{margin-bottom:9px;padding:10px 1px}
+  #journey .pathNav:has(#pathProjects:not([hidden])) .pathExample{order:1;width:100%;border-top:1px solid var(--stroke)}
+  #journey .pathNav{row-gap:0}
+}
+@media(max-width:375px){
+  #studio .walkthrough small{display:none}
+  #studio .pathNav .pathExample{font-size:.88rem}
+}

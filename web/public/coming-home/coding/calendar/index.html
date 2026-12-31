@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c19">
+  <title>Building a shared calendar with guided meditations · Floviate</title>
+  <meta name="description" content="Follow a developer from the first sketch to a working team calendar. Try a reschedule, a meditation check-in and a debugging exercise before starting your own project.">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="article.css">
+  <script type="module" src="example.js"></script>
+  <script type="module" src="../../support.js?v=footer1"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="../../"><img src="../../mark.svg" width="36" height="32" alt="">Floviate</a>
+  <a class="library" href="../"><img src="../mark.svg" alt="" width="23" height="21">Coding meditations</a>
+</header>
+<main>
+<article>
+  <div class="intro">
+    <div>
+      <p class="kicker">Guided Development <span>·</span> 5 min read</p>
+      <h1>From a blank file to a shared calendar</h1>
+      <p class="lead">“If I move Tuesday’s review to Thursday, will the invite I already sent still work?”</p>
+      <p>Follow Maya, a fictional developer, as she uses four Floviate meditations to build a calendar for her team. Try moving one meeting and watch what happens to Leo’s invite.</p>
+    </div>
+    <figure aria-label="Example calendar">
+      <figcaption>May 2027 <span>Team calendar</span></figcaption>
+      <div class="schedule">
+        <div><span>Tue, May 4</span><span id="tuesday" class="event">Design review <b>42</b></span></div>
+        <div><span>Thu, May 6</span><span id="thursday" class="empty">Free</span></div>
+        <div><span>Tue, May 11</span><span class="event next">Design review <b>43</b></span></div>
+      </div>
+      <div class="invite" role="status" aria-atomic="true">
+        <div>Leo’s original invite <code>/meetings/42</code></div>
+        <strong id="destination">Tuesday, May 4 at 10 AM</strong>
+      </div>
+      <button type="button" id="move" hidden>Move meeting 42 to Thursday</button>
+    </figure>
+  </div>
+
+  <div class="reading">
+    <button hidden type="button" id="jump" aria-expanded="false" aria-controls="chapters">Jump to a step</button>
+    <nav id="chapters" aria-label="In this example">
+      <p class="kicker">In this example</p>
+      <a href="#idea">The first version</a>
+      <a href="#data">Data modeling</a>
+      <a href="#system">System design</a>
+      <a href="#speed">Nonfunctional requirements</a>
+      <a href="#build">Build &amp; verify</a>
+      <a href="#debug">Debugging</a>
+      <a href="#release">Release &amp; observe</a>
+      <a class="start" href="../#guided">Open Guided Development</a>
+    </nav>
+    <div class="story">
+      <section id="idea">
+        <h2>What would Leo actually use?</h2>
+        <p>Leo has three calendar invites for the same review. He’s about to walk into an empty room. Maya asks what he does when the schedule changes. He opens the first link he can find in the team chat.</p>
+        <p>That gives Maya a small first version. An organizer can create a weekly review, share a link and change one date. A teammate can open that link or see the week ahead. Reminders and calendar sync can wait.</p>
+        <p>In <a href="../#guided">Guided Development</a>, Maya names her project <strong>Team calendar</strong>, chooses <strong>Start a new idea</strong> and taps <strong>Start my path</strong>. She taps <strong>Begin meditation</strong> and keeps her editor open. Each six-minute session gives her a prompt every minute, with quiet time to sketch an answer.</p>
+        <aside>Try this with your app. Picture one person reaching for it. Write down what they’re trying to do and one way you’ll know it worked.</aside>
+      </section>
+
+      <section id="data" data-stage="bloom">
+        <p class="stage">Data modeling <span>6 min</span></p>
+        <h2>What stays the same when a meeting moves?</h2>
+        <blockquote>“Think of one real thing your software remembers. Give it a name.”</blockquote>
+        <p>Maya starts with the design review on May 4. She almost uses the date in the invite link. Then the voice asks her to imagine a name change and a copy. If both meetings are called “Design review” and either can move, neither name nor date can tell Leo which one he saved.</p>
+        <p>During the quiet, she sketches two records. Series 7 sets the Tuesday schedule. Meeting 42 belongs to series 7 and remembers both its original slot and its current date.</p>
+        <dl>
+          <div><dt>Original invite</dt><dd><code>/meetings/42</code></dd></div>
+          <div><dt>After the move</dt><dd>Same ID, May 4 slot, May 6 start</dd></div>
+          <div><dt>After a copy</dt><dd>New ID, independent edits</dd></div>
+        </dl>
+        <p>At <strong>4:00</strong>, she imagines the meeting leaving the series. She decides that even then, the series must remember to skip May 4. Otherwise Tuesday’s review could come back.</p>
+        <aside><b>Maya’s note</b>Keep the link stable. Save the original slot so the weekly calendar knows which Tuesday to skip.</aside>
+      </section>
+
+      <section id="system" data-stage="click">
+        <p class="stage">System design <span>6 min</span></p>
+        <h2>Did the save go through?</h2>
+        <blockquote>“Imagine the work is done, but the reply never arrives.”</blockquote>
+        <p>Maya pictures a teammate tapping Save on a train. The phone sends the new date to the server. The database saves it. The train enters a tunnel before the reply arrives.</p>
+        <p>She knows when to show “Saved” on the phone. She needs confirmation from the server. But what happens if the teammate taps again?</p>
+        <div class="practice" hidden>
+          <fieldset id="checks">
+            <legend>Try Maya’s check-in</legend>
+          </fieldset>
+          <div class="recommendation" role="status" aria-atomic="true">
+            <span>Recommended</span>
+            <strong id="decision"></strong>
+            <p id="question"></p>
+          </div>
+          <small>Change a check to see the recommendation. This example leaves your projects untouched.</small>
+        </div>
+        <p>Maya taps <strong>Check in</strong> and leaves the retry question unchecked. Floviate suggests a repeat. She chooses <strong>Plan another pass</strong> and jumps to <strong>“Between moments” at 3:00</strong>.</p>
+        <p>During the pause, she draws the second tap beside the first. Both belong to one request. She gives that request its own ID. The server saves the result with that ID in the same transaction as the move. A retry sends the same ID and gets the stored result. A later edit gets a fresh ID.</p>
+        <aside><b>Time to move on</b>Meeting 42 identifies what changed. The request ID identifies which save to repeat safely. Now Maya can explain all three checks and continue.</aside>
+      </section>
+
+      <section id="speed" data-stage="focus">
+        <p class="stage">Nonfunctional requirements <span>6 min</span></p>
+        <h2>How long would you wait before tapping again?</h2>
+        <blockquote>“Which event starts the clock? What must the person actually see or hear before you stop it?”</blockquote>
+        <p>Maya rests a finger on Save and counts. At about two seconds she wants to tap again. She writes a target to test with the team.</p>
+        <aside><b>A target for the first release</b>With 20 people editing at once on a mobile connection, at least 95 of 100 saves should show the confirmed date on the phone within two seconds of the tap.</aside>
+        <p>She times the whole wait, including the screen update. A quick server response can still leave someone staring at a spinner.</p>
+      </section>
+
+      <section id="build">
+        <p class="stage">Build &amp; verify <span>In your workspace</span></p>
+        <h2>Make the first invite work</h2>
+        <p>Maya puts down her headphones. She builds a form to create the series, a page that looks up a meeting by ID and a week view. She connects the Save button to the server and opens the original invite on a second phone.</p>
+        <ul>
+          <li><strong>Normal save.</strong> Leo’s link opens Thursday. Next Tuesday stays put.</li>
+          <li><strong>Lost reply.</strong> She drops the first response and retries. The edit history shows one move.</li>
+          <li><strong>Invalid date.</strong> The form explains the error and keeps the last saved date.</li>
+        </ul>
+        <p>Then she refreshes the week view. The same review appears on Tuesday <em>and</em> Thursday. In <strong>What happened?</strong> she records the mismatch and chooses <strong>Something surprised me · Debugging</strong>.</p>
+      </section>
+
+      <section id="debug" data-stage="flight">
+        <p class="stage">Debugging <span>6 min</span></p>
+        <h2>Where did Tuesday come back?</h2>
+        <blockquote>“Pick a single value. Before you look, give yourself a moment to imagine what it will be.”</blockquote>
+        <p>The database has one moved meeting. Leo’s link shows Thursday. Both are right. Maya stops there and predicts the next value before she inspects the code.</p>
+        <p>The week view expands the Tuesday schedule, skips any dates with exceptions and adds the moved meetings. Which date does it skip for meeting 42?</p>
+        <details>
+          <summary>Predict the date, then check Maya’s result</summary>
+          <p>She expects May 4. The code skips May 6, the <em>new</em> date. So the weekly schedule creates a fresh Tuesday review before adding Thursday’s.</p>
+          <p>She changes the skip list to use the original slot, May 4. The moved meeting still uses May 6 for display.</p>
+          <pre aria-label="Example fix in JavaScript"><code><span>// Skip Tuesday</span>
+skipped.add(meeting.originalSlot)
+
+<span>// Show Thursday</span>
+show(meeting.id, meeting.start)</code></pre>
+        </details>
+        <p>Back at <strong>Build &amp; verify</strong>, she adds a regression test. After a refresh, May 4 is empty, May 6 shows meeting 42 once and May 11 still shows meeting 43. In this example, 97 of 100 saves meet the two-second target. Maya chooses <strong>Verified · Plan the release</strong>.</p>
+      </section>
+
+      <section id="release">
+        <p class="stage">Release &amp; observe <span>In your workspace</span></p>
+        <h2>Can Leo use last week’s link?</h2>
+        <p>Maya starts with one team. In <strong>What will you watch?</strong> she writes, “Can people open their old links? Does a moved review ever show up twice? How many saves take over two seconds?” If a move creates duplicates, she’ll turn off new moves while keeping existing invites readable.</p>
+        <p>On Thursday, Leo scrolls up to last week’s message. He taps the old link and sees today’s review at 10 AM. Next Tuesday’s review is still there. That’s the moment Maya wanted to build.</p>
+        <aside><b>What to bring back</b>If invites work but the wait feels too long, return to Nonfunctional requirements with the timings. If a date is wrong, start Debugging with the last value you trust.</aside>
+      </section>
+
+      <section class="closing">
+        <h2>What’s your version of Leo’s link?</h2>
+        <p>Bring one real example. After each session, check only what you can explain. Save one decision or question for next time. Use <strong>Save for later</strong> to pause and <strong>Passes &amp; notes</strong> to revisit earlier decisions. Your path stays in this browser.</p>
+        <a class="start" href="../#guided">Open Guided Development</a>
+        <a class="browse" href="../">Browse individual meditations</a>
+      </section>
+    </div>
+  </div>
+</article>
+</main>
+<floviate-footer></floviate-footer>
+</body>
+</html>

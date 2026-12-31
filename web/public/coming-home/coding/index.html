@@ -9,7 +9,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="coding.css">
 <link rel="stylesheet" href="work.css">
-<link rel="stylesheet" href="journey.css">
+<link rel="stylesheet" href="journey.css?v=calendar1">
 <script src="../device-speech.js"></script>
 <script type="module" src="work.js?v=guided1"></script>
 <script type="module" src="../support.js?v=footer1"></script>
@@ -57,6 +57,11 @@
     <span><b>Guided Development</b><small id="pathTeaser">Start a project and find your next meditation.</small></span>
     <span class="entryAction" id="pathAction">Start</span>
    </a>
+   <a class="walkthrough" href="calendar/">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14"/></svg>
+    <span>See how Maya builds a calendar app</span>
+    <small>5 min read</small>
+   </a>
    <h2>Choose a meditation</h2>
    <div id="list"></div>
    <div class="flex foot">
@@ -103,6 +108,7 @@
  <section id="journey" aria-label="Guided Development" hidden>
   <div class="flex between pathNav">
    <button class="text" id="pathExit">Meditation library</button>
+   <a class="pathExample" href="calendar/">Read app example</a>
    <button class="text" id="pathProjects" hidden>My projects</button>
   </div>
   <div id="pathContent"></div>
