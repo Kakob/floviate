@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070912">
 <title>The pleasure of coding · Floviate</title>
-<meta name="description" content="Compose a guided meditation for the engineering problem in front of you. Adjust the questions and silences as you work.">
+<meta name="description" content="Guided meditations for data modeling, system design, nonfunctional requirements and debugging.">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="coding.css">
 <link rel="stylesheet" href="work.css">
@@ -39,9 +39,18 @@
   <div class="welcome">
    <div id="bloomArt" aria-hidden="true"></div>
    <h1>The pleasure of coding</h1>
-   <p>Bring a hard problem. Listen while you work.</p>
+   <p>Keep your work open. Follow one question at a time.</p>
   </div>
-  <form id="brief" autocomplete="off">
+  <div id="guides" class="shelf">
+   <h2>Choose a meditation</h2>
+   <div id="list"></div>
+   <div class="flex foot">
+    <button type="button" id="custom" class="text">Compose my own</button>
+    <a href="studies.html">Short studies</a>
+   </div>
+  </div>
+  <form id="brief" autocomplete="off" hidden>
+   <button type="button" id="all" class="text">‹ All meditations</button>
    <h2><label for="task">What are you working on?</label></h2>
    <textarea id="task" class="field" required maxlength="600" rows="3" placeholder="I’m tracking down why a player jumps back to the beginning when I edit a session mid-playback."></textarea>
    <details id="background">
@@ -70,9 +79,8 @@
    <button type="submit" id="make" class="large">Compose meditation</button>
    <p class="minor centered">Compose locally from a bank of prompts, or bring in a freshly written meditation below.</p>
    <button type="button" id="draft" class="text" hidden>Return to my draft</button>
-   <div class="flex foot">
+   <div class="flex">
     <button type="button" id="authorOpen" class="secondary">Use ChatGPT or my script</button>
-    <a href="studies.html">Short studies</a>
    </div>
   </form>
  </section>
@@ -96,7 +104,7 @@
  </section>
 
  <section id="player" class="panel" hidden>
-  <div class="flex between"><button class="text" id="editGuide">Edit session</button><button class="text" id="end">Finish</button></div>
+  <div class="flex between"><button class="text" id="leaveGuide" hidden>‹ All meditations</button><button class="text" id="editGuide">Edit session</button><button class="text" id="end">Finish</button></div>
   <p class="subject"></p>
   <div id="liveArt" aria-hidden="true"></div>
   <div class="listening">

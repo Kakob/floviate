@@ -116,6 +116,15 @@ assert.throws(()=>parseScript('[{"title":2,"text":"A"}]'),/Cue 1/)
 console.log('Verified the authoring brief, editable script formats, round trips and import limits.')
 const {weave} = await load('weave')
 const {total, locate, sizing, distribute, revise, deviceReady} = await load('session')
+const {engineering} = await load('engineering')
+assert.deepEqual(engineering.map(item=>item.title), ['Data modeling','System design','Nonfunctional requirements','Debugging'])
+for (const item of engineering) {
+  const cues = item.cues.map(([title,text])=>({title,text}))
+  assert.deepEqual(parseScript(toScript(cues)),cues)
+  assert.equal(cues.length,6)
+  assert.equal(total(distribute(cues,360)),360)
+}
+console.log('Verified all four six-minute engineering meditations.')
 const options = {
   task:'Design a persistent codebase model that tracks renamed classes across commits without an LLM',
   style:'mixed', count:8, seed:102

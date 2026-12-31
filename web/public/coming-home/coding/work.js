@@ -1,4 +1,5 @@
-import {hero} from './art.js'
+import {hero,thumb} from './art.js'
+import {engineering} from './engineering.mjs'
 import {weave} from './weave.mjs'
 import {makeBrief,parseScript,toScript,readGuide} from './author.mjs'
 import {total,distribute,sizing,locate,revise,deviceReady,writeHere} from './session.mjs'
@@ -35,6 +36,10 @@ art.innerHTML=hero()
 const artwork=art.firstChild
 function show(id){
   cancelSpeech()
+  const preset=Boolean(brief?.preset)
+  $('leaveGuide').hidden=!preset
+  $('change').hidden=$('fresh').hidden=preset
+  text('clear',preset?'All meditations':'Clear session')
   for(const section of ['setup','review','player','complete'])$(section).hidden=section!==id
   for(const title of document.querySelectorAll('.subject'))title.textContent=brief?.task||''
   $('nav').hidden=id!=='setup'
@@ -61,6 +66,32 @@ settings()
 function valid(){
   $('task').setCustomValidity(value('task')?'':'Describe the question you want to stay with.')
   return $('brief').reportValidity()
+}
+function composer(open){
+  $('brief').hidden=!open
+  $('guides').hidden=open
+}
+set('custom',()=>{composer(true);$('task').focus()})
+set('all',()=>{composer(false);$('custom').focus()})
+for(const item of engineering){
+  const button=el('button','')
+  button.type='button'
+  button.style.setProperty('--tone',item.tone)
+  button.innerHTML=thumb(item)+'<span><b></b><small></small></span><span class="go"><svg aria-hidden="true"><use href="#play"/></svg>6 min</span>'
+  button.querySelector('b').textContent=item.title
+  button.querySelector('small').textContent=item.subtitle
+  button.onclick=()=>{
+    $('brief').reset()
+    $('task').setCustomValidity('')
+    $('task').value=item.title
+    $('kind').value=item.kind
+    $('minutes').value=6
+    $('pace').value=60
+    settings()
+    build({...config(),preset:true},item.cues.map(([title,text])=>({title,text})))
+    start()
+  }
+  $('list').append(button)
 }
 function compose(options,history=[]){
   const cues=weave({...options,seed:seed(),history:[...log,...history]})
@@ -92,6 +123,7 @@ $('brief').onsubmit=e=>{
   if(valid())build(config())
 }
 set('return',()=>{
+  composer(true)
   $('draft').hidden=false
   text('make','Replace draft with new session')
   show('setup')
@@ -514,7 +546,7 @@ set('carry',()=>{
   review()
 })
 set('againWork',()=>{current=position=0;log=[];show('player');play()})
-set('clear',()=>{
+function clearSession(){
   pause()
   $('brief').reset()
   $('draft').hidden=true
@@ -526,9 +558,13 @@ set('clear',()=>{
   brief=null
   log=[];notes=[];rows=[]
   $('background').open=false
+  composer(false)
   settings()
   show('setup')
-})
+  transport()
+}
+set('clear',clearSession)
+set('leaveGuide',clearSession)
 window.addEventListener('pagehide',()=>{pause();request?.abort()})
 
 // Only process a link on page load so navigation cannot replace live work.
@@ -543,6 +579,7 @@ if(location.hash.startsWith('#guide=')){
     build(config(),guide.cues)
     text('reviewStatus','Opened from a link. Review the words before you begin.')
   }catch(error){
+    composer(true)
     text('durationHint','Couldn’t open this meditation. '+error.message)
   }
 }

@@ -41,6 +41,12 @@ fieldset{border:none;padding:0;min-inline-size:0;margin:8px 0 20px}
 .centered{text-align:center}
 .foot{justify-content:space-between;padding-top:6px}
 .foot a{color:#c5c3de}
+#studio #guides h2{font:700 1rem DM,system-ui;letter-spacing:0;color:#d2d5ec}
+#studio #list button{grid-template-columns:auto minmax(0,1fr) 42px}
+#list .go{white-space:nowrap}
+#all{margin-bottom:12px}
+#studio #player .between{gap:4px 10px}
+#studio #player .between button{font-size:.9rem}
 .panel{margin:24px auto;width:min(100%,660px)}
 #review h1,#complete h1{font-size:clamp(1.86rem,4.6vw,2.6rem);margin:12px 0}
 .subject,#notes p,#recap p,#words{overflow-wrap:anywhere;white-space:pre-wrap}
